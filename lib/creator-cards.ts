@@ -21,9 +21,13 @@ import {
   type TeamCardValues,
 } from "@/lib/creator-card";
 import {
+  GROWTH_SOCIALS,
   LEADERBOARD_PLACES,
+  RISING_FROM,
+  placesOf,
   type BoardSource,
   type CreatorsView,
+  type LeaderboardKind,
   type LeaderboardPlace,
 } from "@/lib/creators";
 import type { FollowerReading } from "@/lib/follower-reading";
@@ -1032,6 +1036,9 @@ export type LeaderboardRow = {
   /** How far that figure has moved since last week's reading. Null
       until there are two readings of the same account to compare. */
   gain: number | null;
+  /** On the growth boards (growthLeaderboards), the gain as a share of
+      last week's figure; null on the most followed boards. */
+  growth: number | null;
   /** How many places the creator has moved up the board since last
       week's reading, less than nothing for places lost. Null when last
       week has no place for them to compare with. */
@@ -1378,6 +1385,7 @@ export async function creatorLeaderboard(
       ownerPicture: card.ownerPicture,
       followers: figureOf(card, place),
       gain: gains.length > 0 ? gains.reduce((sum, gain) => sum + gain, 0) : null,
+      growth: null,
       climbed: stoodAt === undefined ? null : stoodAt - rank,
       fresh: !!before && !before.known.has(card.id),
       sources: channels.map(({ place: source, link, followers }) => ({ place: source, link, followers })),
@@ -1406,4 +1414,124 @@ export async function creatorLeaderboard(
   ) as Partial<Record<LeaderboardPlace, LeaderboardStanding>>;
 
   return { boards, sizes, readAt, standings };
+}
+
+/** The rankings that are not by audience but by what the last week did. */
+export type GrowthKind = Exclude<LeaderboardKind, "followed">;
+
+/* The growth boards: this week's reading set beside last week's, for the
+   link each card has now (figuresAsOf), in every place but Douyin
+   (GROWTH_SOCIALS). On the board of all places a creator's gain is that
+   of every channel that has both readings; a channel added this week has
+   no last week, so it does not pass for growth.
+
+   - "rising": the gain as a share of last week's figure, for creators who
+     had RISING_FROM followers or more then and gained. So a creator who
+     went from 6,000 to 7,000 outranks one who went from 400,000 to
+     420,000.
+   - "gainers": the followers gained, for creators who gained any.
+
+   Level creators are ordered as the other boards order them: the name,
+   then the id. A creator on no board this week has no standing. Every
+   approved card is read, which the boards of all places need anyway. */
+export async function growthLeaderboards(
+  kinds: readonly GrowthKind[],
+  options: { places?: readonly LeaderboardPlace[]; limit?: number; offset?: number; standingOf?: string } = {},
+): Promise<Record<GrowthKind, Leaderboard>> {
+  const offset = Math.max(0, options.offset ?? 0);
+  const limit = options.limit === undefined ? undefined : Math.max(0, options.limit);
+  const growthPlaces = placesOf("rising");
+  const places = (options.places ?? growthPlaces).filter((place) => growthPlaces.includes(place));
+  const [cards, [{ week }], readAt] = await Promise.all([
+    db()
+      .select(boardCard)
+      .from(creatorCards)
+      .leftJoin(users, eq(users.id, creatorCards.userId))
+      .where(eq(creatorCards.status, "approved")) as Promise<BoardCard[]>,
+    db().select({ week: sql<string | null>`max(${creatorFollowerChecks.week})::text` }).from(creatorFollowerChecks),
+    lastReadingDay(),
+  ]);
+  const [figuresNow, figuresThen] = week
+    ? await Promise.all([figuresAsOf(week), figuresAsOf(weekBefore(week))])
+    : [[], []];
+
+  const byAccount = (rows: typeof figuresNow) =>
+    new Map(rows.map((row) => [`${row.cardId} ${row.platform} ${row.linkKey}`, row.followers]));
+  const [now, then] = [byAccount(figuresNow), byAccount(figuresThen)];
+  /** A channel's figure last week and its gain since, or null when the
+      card's link there was not read in both. */
+  const moveIn = (card: BoardCard, place: CountedSocial) => {
+    const key = linkKeyOf(card.socials, place);
+    if (!key || (card[FOLLOWER_COLUMN[place]] ?? 0) <= 0) return null;
+    const after = now.get(`${card.id} ${place} ${key}`);
+    const before = then.get(`${card.id} ${place} ${key}`);
+    return after == null || before == null ? null : { before, gain: after - before };
+  };
+
+  type Entry = { card: BoardCard; before: number; gain: number };
+  const entriesOn = (place: LeaderboardPlace): Entry[] =>
+    cards.flatMap((card) => {
+      const moves = (place === "all" ? GROWTH_SOCIALS : [place as CountedSocial]).flatMap((social) => {
+        const move = moveIn(card, social);
+        return move ? [move] : [];
+      });
+      if (moves.length === 0) return [];
+      return [
+        {
+          card,
+          before: moves.reduce((sum, move) => sum + move.before, 0),
+          gain: moves.reduce((sum, move) => sum + move.gain, 0),
+        },
+      ];
+    });
+  const byName = (a: Entry, b: Entry) =>
+    a.card.displayName.toLowerCase().localeCompare(b.card.displayName.toLowerCase()) ||
+    a.card.id.localeCompare(b.card.id);
+  const ranked = (kind: GrowthKind, entries: Entry[]) =>
+    kind === "rising"
+      ? entries
+          .filter((entry) => entry.gain > 0 && entry.before >= RISING_FROM)
+          .sort((a, b) => b.gain / b.before - a.gain / a.before || b.gain - a.gain || byName(a, b))
+      : entries.filter((entry) => entry.gain > 0).sort((a, b) => b.gain - a.gain || byName(a, b));
+
+  const toRow = (place: LeaderboardPlace, { card, before, gain }: Entry): LeaderboardRow => ({
+    id: card.id,
+    displayName: card.displayName,
+    country: card.country,
+    photoKey: card.photoKey,
+    ownerPicture: card.ownerPicture,
+    followers: figureOf(card, place),
+    gain,
+    growth: before > 0 ? gain / before : null,
+    // A growth board is this week's alone: there is no place last week to climb from.
+    climbed: null,
+    fresh: false,
+    sources: COUNTED_SOCIALS.flatMap(({ value }) => {
+      const link = card.socials[value]?.trim();
+      const followers = card[FOLLOWER_COLUMN[value]] ?? 0;
+      return link && followers > 0 && (place === "all" || place === value) ? [{ place: value, link, followers }] : [];
+    }),
+  });
+
+  const entries = new Map(places.map((place) => [place, entriesOn(place)]));
+  return Object.fromEntries(
+    kinds.map((kind) => {
+      const boards: Partial<Record<LeaderboardPlace, LeaderboardRow[]>> = {};
+      const sizes = Object.fromEntries(LEADERBOARD_PLACES.map((place) => [place, 0])) as Record<
+        LeaderboardPlace,
+        number
+      >;
+      const standings: Partial<Record<LeaderboardPlace, LeaderboardStanding>> = {};
+      for (const place of places) {
+        const list = ranked(kind, entries.get(place) ?? []);
+        sizes[place] = list.length;
+        boards[place] = list
+          .slice(offset, limit === undefined ? undefined : offset + limit)
+          .map((entry) => toRow(place, entry));
+        const at = options.standingOf ? list.findIndex((entry) => entry.card.id === options.standingOf) : -1;
+        if (at >= 0) standings[place] = { rank: at + 1, outOf: list.length, row: toRow(place, list[at]) };
+      }
+      return [kind, { boards, sizes, readAt, standings }];
+    }),
+  ) as Record<GrowthKind, Leaderboard>;
 }

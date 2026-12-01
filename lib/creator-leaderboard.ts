@@ -1,15 +1,26 @@
 import "server-only";
 import { countryCode } from "@/lib/countries";
 import { COUNTED_SOCIALS } from "@/lib/creator-card";
-import { creatorLeaderboard, getMyCard, getMyClaim, type LeaderboardRow } from "@/lib/creator-cards";
 import {
+  creatorLeaderboard,
+  getMyCard,
+  getMyClaim,
+  growthLeaderboards,
+  type Leaderboard,
+  type LeaderboardRow,
+  type LeaderboardStanding,
+} from "@/lib/creator-cards";
+import {
+  LEADERBOARD_KINDS,
   LEADERBOARD_OPENING,
   LEADERBOARD_PAGE,
-  LEADERBOARD_PLACES,
+  placesOf,
   type Board,
   type BoardRow,
   type BoardViewer,
+  type LeaderboardKind,
   type LeaderboardPlace,
+  type Standing,
 } from "@/lib/creators";
 import { forLog } from "@/lib/log-error";
 import { presignedGetUrl } from "@/lib/s3";
@@ -41,6 +52,16 @@ async function boardRow({ photoKey, ownerPicture, ...row }: LeaderboardRow): Pro
 
 const boardRows = (rows: LeaderboardRow[]) => Promise.all(rows.map(boardRow));
 
+/** One ranking's standings, each row with its photo. */
+const withPhotos = async (standings: Partial<Record<LeaderboardPlace, LeaderboardStanding>>) =>
+  Object.fromEntries(
+    await Promise.all(
+      Object.entries(standings).map(
+        async ([place, standing]) => [place, { ...standing, row: await boardRow(standing.row) }] as const,
+      ),
+    ),
+  ) as Partial<Record<LeaderboardPlace, Standing>>;
+
 /** Every board that has anybody on it, opened on its first creators; when
     the counts were last read; and the visitor's own place (BoardViewer in
     lib/creators.ts). `user` is the signed-in person, or null.
@@ -52,11 +73,10 @@ export async function openingBoards(
   user: { id: string; picture: string | null } | null,
 ): Promise<{ boards: Board[]; readAt: Date | null; viewer: BoardViewer }> {
   const card = user ? await getMyCard(user.id) : null;
-  const [{ boards, sizes, readAt, standings }, claim] = await Promise.all([
-    creatorLeaderboard({
-      limit: LEADERBOARD_OPENING,
-      standingOf: card?.status === "approved" ? card.id : undefined,
-    }),
+  const standingOf = card?.status === "approved" ? card.id : undefined;
+  const [followed, growth, claim] = await Promise.all([
+    creatorLeaderboard({ limit: LEADERBOARD_OPENING, standingOf }),
+    growthLeaderboards(["rising", "gainers"], { limit: LEADERBOARD_OPENING, standingOf }),
     // A person with a card has no claim waiting.
     user && !card ? getMyClaim(user.id) : null,
   ]);
@@ -75,13 +95,11 @@ export async function openingBoards(
             id: card.id,
             ...who,
             links: COUNTED_SOCIALS.filter(({ value }) => card.socials[value]?.trim()).map(({ value }) => value),
-            standings: Object.fromEntries(
-              await Promise.all(
-                Object.entries(standings).map(
-                  async ([place, standing]) => [place, { ...standing, row: await boardRow(standing.row) }] as const,
-                ),
-              ),
-            ),
+            standings: {
+              followed: await withPhotos(followed.standings),
+              rising: await withPhotos(growth.rising.standings),
+              gainers: await withPhotos(growth.gainers.standings),
+            },
           }
         : { state: card.status, ...who };
   } else if (claim?.status === "pending") {
@@ -94,15 +112,17 @@ export async function openingBoards(
     };
   }
 
+  const rankings: Record<LeaderboardKind, Leaderboard> = { followed, ...growth };
   return {
     boards: await Promise.all(
-      LEADERBOARD_PLACES.filter((place) => sizes[place] > 0).map(async (place) => ({
-        place,
-        rows: await boardRows(boards[place] ?? []),
-        size: sizes[place],
-      })),
+      LEADERBOARD_KINDS.flatMap((kind) => {
+        const { boards, sizes } = rankings[kind];
+        return placesOf(kind)
+          .filter((place) => sizes[place] > 0)
+          .map(async (place) => ({ kind, place, rows: await boardRows(boards[place] ?? []), size: sizes[place] }));
+      }),
     ),
-    readAt,
+    readAt: followed.readAt,
     viewer,
   };
 }
@@ -110,10 +130,13 @@ export async function openingBoards(
 /** The next stretch of one board: the creators after the first `offset`,
     and where the stretch after it starts, or null at the board's end. */
 export async function boardPage(
+  kind: LeaderboardKind,
   place: LeaderboardPlace,
   offset: number,
 ): Promise<{ rows: BoardRow[]; next: number | null }> {
-  const { boards, sizes } = await creatorLeaderboard({ places: [place], offset, limit: LEADERBOARD_PAGE });
+  const options = { places: [place], offset, limit: LEADERBOARD_PAGE };
+  const { boards, sizes } =
+    kind === "followed" ? await creatorLeaderboard(options) : (await growthLeaderboards([kind], options))[kind];
   const rows = await boardRows(boards[place] ?? []);
   const end = offset + rows.length;
   return { rows, next: rows.length > 0 && end < sizes[place] ? end : null };

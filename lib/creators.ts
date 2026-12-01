@@ -1,4 +1,5 @@
 import { CARD_PATH, COUNTED_SOCIALS, type CountedSocial } from "@/lib/creator-card";
+import { formatCount } from "@/lib/format";
 
 /* The creators page: its copy, and how the directory is being looked at.
    The search and the country live in the URL, so a view can be shared,
@@ -18,15 +19,39 @@ export const CREATORS_PAGE = {
     "Monastics, teachers, lay practitioners and organizations who carry the Dharma on their own channels. Find them, follow them, and add your own card.",
 } as const;
 
-/* The leaderboard: the creators with the largest audiences, in all their
+/** The audience, at last week's reading, a creator needs to be on the
+    rising stars board: below it a handful of followers is a large share
+    of a small count. There is no ceiling; a large creator is on the board
+    too, though a large audience seldom grows by much of itself. The
+    board's copy below is made from this, so it says what the board does. */
+export const RISING_FROM = 5_000;
+const RISING_RANGE = `${formatCount(RISING_FROM)} or more`;
+
+/* The leaderboard: three rankings (LEADERBOARD_KINDS), each in all the
    counted places together and in each one. It opens on its first ten, and
    the list brings in the rest, every creator with a figure, as it is
    scrolled. It is on the home page and at the top of this one. */
 export const CREATORS_LEADERBOARD = {
   eyebrow: "Leaderboard",
-  title: "The most followed creators",
+  title: "Buddhist creators, ranked",
   description:
-    "The creators with the largest audience, across all their channels and on each one. We read every count from the channel itself: every week, and every three months on Douyin.",
+    "The creators with the largest audience, the rising stars growing fastest for their size, and the creators who gained the most followers this week. We read every count from the channel itself: every week, and every three months on Douyin.",
+  kinds: {
+    followed: "Most followed",
+    rising: "Rising stars",
+    gainers: "Biggest gainers",
+  },
+  /* Under a growth board: how it is worked out. */
+  explain: {
+    rising: `Creators with ${RISING_RANGE} followers, ranked by how much their audience grew in the last week, as a share of its size. Douyin is read every three months, so it is left out of the growth boards.`,
+    gainers:
+      "Creators ranked by the followers they gained in the last week. Douyin is read every three months, so it is left out of the growth boards.",
+  },
+  /* What a growth board's headline figure counts. */
+  measure: {
+    rising: "growth this week",
+    gainers: "gained this week",
+  },
   all: "All channels",
   updated: "Last updated",
   empty: "The leaderboard appears here after our first weekly reading of the counts.",
@@ -87,9 +112,22 @@ export const CREATORS_LEADERBOARD = {
       uncountedOn: (site: string) =>
         `Your ${site} followers have not been counted yet. Your rank shows here after our next reading.`,
       unlinkedOn: (site: string) => `Your card has no ${site} link. Add one to be ranked on this board.`,
+      /* An approved card that did not make a growth board this week. */
+      notRising: `You are not on this board this week. It ranks creators with ${RISING_RANGE} followers who grew since last week.`,
+      notGaining: "You are not on this board this week. It ranks creators who gained followers since last week.",
     },
   },
 } as const;
+
+/** The three rankings: by audience, by growth for its size (a creator of
+    a few thousand who grew a third outranks a giant who grew a little),
+    and by followers gained. The two growth boards compare this week's
+    reading with last week's. */
+export type LeaderboardKind = "followed" | "rising" | "gainers";
+
+export const LEADERBOARD_KINDS: readonly LeaderboardKind[] = ["followed", "rising", "gainers"];
+
+
 
 /** How many creators a board opens on, and how many each further stretch
     brings in. A board has no end but its last creator. */
@@ -97,13 +135,24 @@ export const LEADERBOARD_OPENING = 10;
 export const LEADERBOARD_PAGE = 50;
 
 /** Where the browser asks for the next stretch of a board:
-    `?place=youtube&offset=10`. */
+    `?kind=rising&place=youtube&offset=10`. */
 export const LEADERBOARD_API = "/api/creators/leaderboard";
 
 /** A board: every counted place together, or one of them. */
 export type LeaderboardPlace = "all" | CountedSocial;
 
 export const LEADERBOARD_PLACES: readonly LeaderboardPlace[] = ["all", ...COUNTED_SOCIALS.map(({ value }) => value)];
+
+/** The places the growth boards are kept for: all but Douyin, which is
+    read every three months, so its week-on-week change is nothing for
+    twelve weeks and then three months' worth at once. */
+export const GROWTH_SOCIALS: readonly CountedSocial[] = COUNTED_SOCIALS.map(({ value }) => value).filter(
+  (value) => value !== "douyin",
+);
+
+/** The places a ranking has a board for. */
+export const placesOf = (kind: LeaderboardKind): readonly LeaderboardPlace[] =>
+  kind === "followed" ? LEADERBOARD_PLACES : ["all", ...GROWTH_SOCIALS];
 
 /** One of a creator's channels a figure on the board was read from. */
 export type BoardSource = { place: CountedSocial; link: string; followers: number };
@@ -120,6 +169,9 @@ export type BoardRow = {
   followers: number;
   /** Since last week's reading; null when there is nothing to compare. */
   gain: number | null;
+  /** On the growth boards, that gain as a share of last week's figure
+      (0.25 is a quarter); null elsewhere. */
+  growth: number | null;
   /** Places gained on the board since last week's reading, less than
       nothing for places lost; null when there is nothing to compare. */
   climbed: number | null;
@@ -130,6 +182,7 @@ export type BoardRow = {
 };
 
 export type Board = {
+  kind: LeaderboardKind;
   place: LeaderboardPlace;
   /** Its first creators, LEADERBOARD_OPENING at most. */
   rows: BoardRow[];
@@ -173,7 +226,8 @@ export type BoardViewer =
       country: string | null;
       photoUrl: string | null;
       links: CountedSocial[];
-      standings: Partial<Record<LeaderboardPlace, Standing>>;
+      /** By ranking, then by board. */
+      standings: Record<LeaderboardKind, Partial<Record<LeaderboardPlace, Standing>>>;
     };
 
 export const CREATORS_DIRECTORY = {

@@ -27,13 +27,15 @@ import { CARD_EDIT_PATH, CARD_PATH, COUNTED_SOCIALS, type CountedSocial } from "
 import {
   CREATORS_LEADERBOARD,
   LEADERBOARD_API,
+  LEADERBOARD_KINDS,
   type Board,
   type BoardRow,
   type BoardSource,
   type BoardViewer,
+  type LeaderboardKind,
   type LeaderboardPlace,
 } from "@/lib/creators";
-import { formatCompact, formatCount, formatFigure, isShortened } from "@/lib/format";
+import { formatCompact, formatCount, formatFigure, formatPercent, isShortened, plural } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const PLACE_ICON: Record<CountedSocial, Icon> = {
@@ -55,8 +57,10 @@ const boardUnit = (place: LeaderboardPlace) => (place === "all" ? "followers" : 
 
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
-/* The leaderboard: one tab for all channels together and one for each
-   place a count is kept for. A board opens on its first ten creators;
+/* The leaderboard: three rankings, chosen with the buttons above the
+   tabs (most followed, rising stars, biggest gainers), and for each one
+   tab for all channels together and one for each place a count is kept
+   for. A board opens on its first ten creators;
    the list under the first three is a window of a fixed height, and the
    rest of the board, every creator with a figure on it, is brought in a
    stretch at a time as the window is scrolled.
@@ -92,14 +96,42 @@ export function Leaderboard({
   viewer: BoardViewer;
   updated: { iso: string; text: string } | null;
 }) {
+  // A ranking with no board yet (the growth ones, before two weekly
+  // readings) has no button.
+  const kinds = LEADERBOARD_KINDS.filter((kind) => boards.some((board) => board.kind === kind));
+  const [kind, setKind] = useState<LeaderboardKind>(kinds[0]);
   const [place, setPlace] = useState<LeaderboardPlace>(boards[0].place);
-  const board = boards.find((entry) => entry.place === place) ?? boards[0];
+  const shown = boards.filter((entry) => entry.kind === kind);
+  // The channel chosen is kept from one ranking to the next where it has a board.
+  const board = shown.find((entry) => entry.place === place) ?? shown[0];
 
   return (
-    <Tabs value={place} onValueChange={(value) => setPlace(value as LeaderboardPlace)}>
+    <Tabs value={board.place} onValueChange={(value) => setPlace(value as LeaderboardPlace)}>
+      {kinds.length > 1 && (
+        <div role="group" aria-label="Ranking" className="mb-4 flex flex-wrap gap-2">
+          {kinds.map((entry) => (
+            <button
+              key={entry}
+              type="button"
+              aria-pressed={entry === kind}
+              onClick={() => setKind(entry)}
+              className={cn(
+                "inline-flex h-10 cursor-pointer items-center rounded-full border px-4 text-sm font-semibold",
+                "transition-[background-color,border-color,color,scale] duration-150 ease-out motion-safe:active:scale-[0.96]",
+                entry === kind
+                  ? "border-ink bg-ink text-paper"
+                  : "border-ink/25 bg-card text-foreground hover:bg-paper-deep",
+                focusRing,
+              )}
+            >
+              {CREATORS_LEADERBOARD.kinds[entry]}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
         <TabsList aria-label="Leaderboard by channel">
-          {boards.map((board) => {
+          {shown.map((board) => {
             const PlaceIcon = board.place === "all" ? null : PLACE_ICON[board.place];
             return (
               <TabsTab key={board.place} value={board.place} className="gap-1.5 px-3 sm:px-4">
@@ -135,8 +167,8 @@ export function Leaderboard({
     stretch after it starts, or null at the board's end. */
 type BoardStretch = { rows: BoardRow[]; next: number | null };
 
-async function fetchStretch(place: LeaderboardPlace, offset: number): Promise<BoardStretch> {
-  const response = await fetch(`${LEADERBOARD_API}?place=${place}&offset=${offset}`);
+async function fetchStretch(kind: LeaderboardKind, place: LeaderboardPlace, offset: number): Promise<BoardStretch> {
+  const response = await fetch(`${LEADERBOARD_API}?kind=${kind}&place=${place}&offset=${offset}`);
   if (!response.ok) throw new Error(`leaderboard ${response.status}`);
   return (await response.json()) as BoardStretch;
 }
@@ -158,8 +190,8 @@ function BoardPanel({ board, viewer }: { board: Board; viewer: BoardViewer }) {
      runs by itself. Only the board being looked at asks; a board gone
      back to still has what it had brought in. */
   const further = useInfiniteQuery({
-    queryKey: ["leaderboard", board.place, board.rows.length],
-    queryFn: ({ pageParam }) => fetchStretch(board.place, pageParam),
+    queryKey: ["leaderboard", board.kind, board.place, board.rows.length],
+    queryFn: ({ pageParam }) => fetchStretch(board.kind, board.place, pageParam),
     initialPageParam: board.rows.length,
     getNextPageParam: (last) => last.next,
     enabled: false,
@@ -183,7 +215,9 @@ function BoardPanel({ board, viewer }: { board: Board; viewer: BoardViewer }) {
   };
 
   const unit = boardUnit(board.place);
-  const moved = rows.some((row) => row.gain);
+  const { kind } = board;
+  // A growth board always has its change column: it is what the board ranks on.
+  const moved = kind !== "followed" || rows.some((row) => row.gain);
   // Anything at all to say about last week, which the line under the board explains.
   const compared = moved || rows.some((row) => row.climbed !== null || row.fresh);
   const first = rows.slice(0, 3);
@@ -205,10 +239,11 @@ function BoardPanel({ board, viewer }: { board: Board; viewer: BoardViewer }) {
           {first.map((row, index) => (
             <LeadCard
               // A card belongs to its board: on another one it is a new card.
-              key={`${board.place}:${row.id}`}
+              key={`${kind}:${board.place}:${row.id}`}
               row={row}
               rank={index + 1}
               unit={unit}
+              kind={kind}
               board={board.place}
               own={row.id === mine}
             />
@@ -217,7 +252,7 @@ function BoardPanel({ board, viewer }: { board: Board; viewer: BoardViewer }) {
       </PodiumStage>
 
       {/* Keyed by its board, so a board opens with its list at the top. */}
-      <div key={board.place} className={cn(framedCard, "lg:mt-5")}>
+      <div key={`${kind}:${board.place}`} className={cn(framedCard, "lg:mt-5")}>
         <div className={cn(framedCardInner, "overflow-hidden")}>
           {rest.length > 0 && (
             /* The window the rows scroll in. Its height is not a whole
@@ -252,7 +287,11 @@ function BoardPanel({ board, viewer }: { board: Board; viewer: BoardViewer }) {
                 <span className="text-center">Rank</span>
                 <span className="col-span-2">Creator</span>
                 <span className="text-right">{unit}</span>
-                {moved && <span className="text-right text-balance">{SINCE}</span>}
+                {moved && (
+                  <span className="text-right text-balance">
+                    {kind === "followed" ? SINCE : CREATORS_LEADERBOARD.measure[kind]}
+                  </span>
+                )}
                 <span className="pl-[0.4375rem]">Channels</span>
               </div>
               <ol role="list" start={4}>
@@ -275,6 +314,7 @@ function BoardPanel({ board, viewer }: { board: Board; viewer: BoardViewer }) {
                       moved={moved}
                       slots={board.place === "all"}
                       own={row.id === mine}
+                      rising={kind === "rising"}
                     />
                   </li>
                 ))}
@@ -306,6 +346,7 @@ function BoardPanel({ board, viewer }: { board: Board; viewer: BoardViewer }) {
           )}
           <YourPlace
             viewer={viewer}
+            kind={kind}
             place={board.place}
             unit={unit}
             moved={moved}
@@ -319,8 +360,14 @@ function BoardPanel({ board, viewer }: { board: Board; viewer: BoardViewer }) {
         {further.data ? `Showing the top ${rows.length}.` : ""}
       </p>
 
-      {compared && (
-        <p className="mt-3 max-w-[75ch] text-sm text-pretty text-muted-foreground">{CREATORS_LEADERBOARD.change}</p>
+      {kind !== "followed" ? (
+        <p className="mt-3 max-w-[75ch] text-sm text-pretty text-muted-foreground">
+          {CREATORS_LEADERBOARD.explain[kind]}
+        </p>
+      ) : (
+        compared && (
+          <p className="mt-3 max-w-[75ch] text-sm text-pretty text-muted-foreground">{CREATORS_LEADERBOARD.change}</p>
+        )
       )}
     </>
   );
@@ -367,6 +414,7 @@ function BoardRowCells({
   moved,
   slots,
   own,
+  rising = false,
 }: {
   row: BoardRow;
   rank: number;
@@ -376,6 +424,8 @@ function BoardRowCells({
   slots: boolean;
   /** The visitor's own card. */
   own: boolean;
+  /** Lead the change with its share (the rising stars board). */
+  rising?: boolean;
 }) {
   return (
     <>
@@ -400,7 +450,7 @@ function BoardRowCells({
         <Figure value={row.followers} unit={unit} />
         {moved && (
           <div className="empty:hidden md:flex md:justify-end md:empty:block">
-            {!!row.gain && <Change gain={row.gain} since="narrow" />}
+            {!!row.gain && <Change gain={row.gain} growth={rising ? row.growth : null} since="narrow" />}
           </div>
         )}
         {/* On a phone the channels of the board of all channels take a
@@ -435,17 +485,19 @@ function LeadCard({
   row,
   rank,
   unit,
+  kind,
   board,
   own,
 }: {
   row: BoardRow;
   rank: number;
   unit: string;
+  kind: LeaderboardKind;
   board: LeaderboardPlace;
   /** The visitor's own card. */
   own: boolean;
 }) {
-  const { attach, handlers, style, metal } = usePodiumCard(`${board}:${row.id}`, (rank - 1) as Tier);
+  const { attach, handlers, style, metal } = usePodiumCard(`${kind}:${board}:${row.id}`, (rank - 1) as Tier);
   return (
     <li
       ref={attach}
@@ -490,25 +542,31 @@ function LeadCard({
           {row.country && <p className="mt-1 text-sm leading-[1.4] text-ink/75">{row.country}</p>}
         </div>
         <div className="relative mt-4 lg:mt-7">
-          {/* The figure to read at a glance, and under it the whole count,
-              which is what a place is decided on. A screen reader is given
-              the whole count alone. */}
-          <p
-            aria-hidden={isShortened(row.followers) || undefined}
-            className="font-display text-[2.375rem] leading-none text-ink tabular-nums lg:text-[2.75rem]"
-          >
-            {formatFigure(row.followers)}
-          </p>
-          <p className={cn(label, "mt-2 text-[0.6875rem] text-ink/75 tabular-nums")}>
-            {isShortened(row.followers) && `${formatCount(row.followers)} `}
-            {unit}
-          </p>
-          {/* What the week did, on a line of its own: the followers gained
-              or lost, in words, and the places moved when there are any. */}
-          <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 empty:hidden">
-            {!!row.gain && <Change gain={row.gain} since="always" quiet="text-ink/75" />}
-            <RankMove row={row} words />
-          </div>
+          {kind === "followed" ? (
+            <>
+              {/* The figure to read at a glance, and under it the whole count,
+                  which is what a place is decided on. A screen reader is given
+                  the whole count alone. */}
+              <p
+                aria-hidden={isShortened(row.followers) || undefined}
+                className="font-display text-[2.375rem] leading-none text-ink tabular-nums lg:text-[2.75rem]"
+              >
+                {formatFigure(row.followers)}
+              </p>
+              <p className={cn(label, "mt-2 text-[0.6875rem] text-ink/75 tabular-nums")}>
+                {isShortened(row.followers) && `${formatCount(row.followers)} `}
+                {unit}
+              </p>
+              {/* What the week did, on a line of its own: the followers gained
+                  or lost, in words, and the places moved when there are any. */}
+              <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 empty:hidden">
+                {!!row.gain && <Change gain={row.gain} since="always" quiet="text-ink/75" />}
+                <RankMove row={row} words />
+              </div>
+            </>
+          ) : (
+            <GrowthFigure row={row} kind={kind} unit={unit} />
+          )}
         </div>
         <ul className="relative mt-4 flex flex-wrap content-start justify-center gap-1.5 lg:mt-7">
           {row.sources.map((source) => {
@@ -541,6 +599,44 @@ function LeadCard({
   );
 }
 
+/* A growth board's card: what it ranks on set large (the share grown on
+   the rising stars board, the followers gained on the other), in green
+   with its sign, and under it the creator's whole audience, smaller. */
+function GrowthFigure({
+  row,
+  kind,
+  unit,
+}: {
+  row: BoardRow;
+  kind: Exclude<LeaderboardKind, "followed">;
+  unit: string;
+}) {
+  const gain = row.gain ?? 0;
+  const share = kind === "rising" ? row.growth : null;
+  const headline = share != null ? formatPercent(share) : formatFigure(gain);
+  const followers = `${formatCount(gain)} ${plural(gain, "follower", "followers")}`;
+  return (
+    <>
+      <p className="font-display text-[2.375rem] leading-none text-status-accepted-text tabular-nums lg:text-[2.75rem]">
+        <span aria-hidden>+{headline}</span>
+        <span className="sr-only">
+          {share != null
+            ? `Grew ${headline}, ${followers}, since last week`
+            : `Gained ${followers} since last week`}
+        </span>
+      </p>
+      <p aria-hidden className={cn(label, "mt-2 text-[0.6875rem] text-ink/75 tabular-nums")}>
+        {share != null
+          ? `+${formatCount(gain)} · ${CREATORS_LEADERBOARD.measure.rising}`
+          : `${isShortened(gain) ? `${formatCount(gain)} ` : ""}${CREATORS_LEADERBOARD.measure.gainers}`}
+      </p>
+      <p className="mt-1.5 text-sm text-ink/75 tabular-nums">
+        {formatCount(row.followers)} {unit}
+      </p>
+    </>
+  );
+}
+
 /* The mark on the visitor's own card, after its name, wherever the card
    is among the creators shown. White on brand cyan is 6.2:1. */
 function YouTag() {
@@ -570,6 +666,7 @@ function YouTag() {
    none, and the place is then all the box holds. */
 function YourPlace({
   viewer,
+  kind,
   place,
   unit,
   moved,
@@ -577,6 +674,7 @@ function YourPlace({
   joined,
 }: {
   viewer: BoardViewer;
+  kind: LeaderboardKind;
   place: LeaderboardPlace;
   unit: string;
   moved: boolean;
@@ -584,7 +682,7 @@ function YourPlace({
   joined: boolean;
 }) {
   const copy = CREATORS_LEADERBOARD.yours;
-  const titleId = `your-place-${place}`;
+  const titleId = `your-place-${kind}-${place}`;
   const title = (
     <h3 id={titleId} className={cn(label, "text-[0.6875rem] text-brand-cyan")}>
       {copy.label}
@@ -618,11 +716,12 @@ function YourPlace({
       </div>
     );
   } else {
-    const standing = viewer.state === "approved" ? viewer.standings[place] : undefined;
+    const standing = viewer.state === "approved" ? viewer.standings[kind][place] : undefined;
     /* A ranked card, or one in review, is read on the creator's own page.
-       An approved card with no rank here wants a link added, which is
-       done on the form. */
-    const toForm = viewer.state === "approved" && !standing;
+       An approved card with no rank on a most followed board wants a link
+       added, which is done on the form; one missing from a growth board
+       has only to grow. */
+    const toForm = viewer.state === "approved" && !standing && kind === "followed";
     const action = (
       <Link
         href={toForm ? CARD_EDIT_PATH : CARD_PATH}
@@ -667,7 +766,9 @@ function YourPlace({
             <Figure value={row.followers} unit={unit} />
             {moved && (
               <div className="empty:hidden md:flex md:justify-end md:empty:block">
-                {!!row.gain && <Change gain={row.gain} since="narrow" />}
+                {!!row.gain && (
+                  <Change gain={row.gain} growth={kind === "rising" ? row.growth : null} since="narrow" />
+                )}
               </div>
             )}
             {/* The creator's own channels: from md only, to keep the place
@@ -683,7 +784,14 @@ function YourPlace({
         rejected: { text: "text-status-rejected-text", Mark: WarningCircleIcon },
         approved: { text: "text-muted-foreground", Mark: ClockIcon },
       }[viewer.state];
-      const line = viewer.state === "approved" ? unrankedLine(viewer, place) : copy[viewer.state].description;
+      const line =
+        viewer.state !== "approved"
+          ? copy[viewer.state].description
+          : kind === "rising"
+            ? copy.approved.notRising
+            : kind === "gainers"
+              ? copy.approved.notGaining
+              : unrankedLine(viewer, place);
       const said = "text-pretty text-sm leading-[1.45] text-muted-foreground";
       body = (
         <div className={grid}>

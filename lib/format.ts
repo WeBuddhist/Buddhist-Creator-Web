@@ -64,6 +64,16 @@ export function formatFigure(value: number) {
   return isShortened(value) ? formatCompact(value) : formatCount(value);
 }
 
+const tenthPercent = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+const wholePercent = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+
+/** A share as a percentage, unsigned: 0.0423 is "4.2%", 0.38 is "38%".
+    A tenth is kept below ten, where it can decide a place. */
+export function formatPercent(share: number) {
+  const value = Math.abs(share) * 100;
+  return `${(value < 10 ? tenthPercent : wholePercent).format(value)}%`;
+}
+
 const pluralRules = new Intl.PluralRules("en-US");
 
 /** The word that goes with a count: plural(1, "place", "places") is

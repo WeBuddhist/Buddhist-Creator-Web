@@ -1,5 +1,5 @@
 import { ArrowDownIcon, ArrowUpIcon, CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react/dist/ssr";
-import { formatCount, plural } from "@/lib/format";
+import { formatCount, formatPercent, plural } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /* What a week did to a creator, as the leaderboard and the creator's own
@@ -76,10 +76,14 @@ export const SINCE = "since last week";
    words are in the page's quiet ink (`quiet`), not the figure's colour. */
 export function Change({
   gain,
+  growth,
   since,
   quiet = "text-muted-foreground",
 }: {
   gain: number;
+  /** The gain as a share of last week's figure, to lead with it (the
+      rising stars board); the followers follow in the quiet ink. */
+  growth?: number | null;
   since?: "always" | "narrow";
   quiet?: string;
 }) {
@@ -97,8 +101,21 @@ export function Change({
       <span className="inline-flex items-center gap-0.5 whitespace-nowrap">
         <Arrow aria-hidden weight="bold" className="size-3.5" />
         <span className="sr-only">{up ? "Up " : "Down "}</span>
-        {formatCount(Math.abs(gain))}
-        <span className="sr-only"> followers </span>
+        {growth != null ? (
+          <>
+            {formatPercent(growth)}
+            <span className={cn("ms-1 font-normal", quiet)}>
+              <span className="sr-only">, </span>
+              {formatCount(Math.abs(gain))}
+              <span className="sr-only"> followers </span>
+            </span>
+          </>
+        ) : (
+          <>
+            {formatCount(Math.abs(gain))}
+            <span className="sr-only"> followers </span>
+          </>
+        )}
       </span>
       <span
         className={cn(

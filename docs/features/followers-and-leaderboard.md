@@ -89,6 +89,30 @@ read.
   rank: places gained or lost against last week (`ranksBefore`), or "New".
   Up is green, down is red, each with its sign.
 
+### Three rankings
+
+Buttons above the channel tabs switch between three rankings, so
+smaller creators who are growing fast are seen, not only the largest:
+
+| Ranking | Ranked by | Who is on it |
+| --- | --- | --- |
+| Most followed | Followers now | Everyone with a count |
+| Rising stars | Followers gained since last week, as a share of last week's figure | Creators with 5,000 followers or more last week (`RISING_FROM`) who gained. On a channel's tab that is the channel's own count; on All channels, the total without Douyin |
+| Biggest gainers | Followers gained since last week | Creators who gained |
+
+- **One week.** The two growth boards compare the latest weekly reading
+  with the one before, for the link the card has now. A channel added
+  this week has no reading from last week, so it does not count as growth.
+- **No Douyin.** It is read every three months, so its weekly change is
+  nothing for twelve weeks and then a quarter's worth at once. The growth
+  boards have no Douyin tab, and leave it out of "All channels".
+- **Until there are two readings** the growth boards have nobody on them
+  and their buttons are hidden.
+- **YouTube's rounding** shows here: a channel of 1.5 million moves in
+  steps of 10,000, so it can top Biggest gainers in a week it crosses one.
+- Ranking is in `growthLeaderboards` in `lib/creator-cards.ts`. The API
+  takes `?kind=followed|rising|gainers`; without it, Most followed.
+
 ## The mission's progress bar
 
 On the home page (`components/mission.tsx`): the same counts added up
@@ -113,6 +137,7 @@ On the GitHub repository, as secrets: `CRON_SECRET` (same value) and
 | The endpoint the schedule calls | `app/api/cron/follower-refresh/route.ts` |
 | The schedule | `.github/workflows/follower-refresh.yml` |
 | Ranking and week-on-week change | `creatorLeaderboard` in `lib/creator-cards.ts` |
+| Rising stars and biggest gainers | `growthLeaderboards` in `lib/creator-cards.ts` |
 | Boards with photos, for a page | `lib/creator-leaderboard.ts` |
 | Tabs, podium, rows, your place | `components/creators/leaderboard.tsx`, `components/creators/podium/` |
 | More rows, for the browser | `app/api/creators/leaderboard/route.ts` |
