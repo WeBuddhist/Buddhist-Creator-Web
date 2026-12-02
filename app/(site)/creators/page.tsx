@@ -9,7 +9,7 @@ import { LeaderboardSection } from "@/components/creators/leaderboard-section";
 import { PageIntro } from "@/components/page-intro";
 import { Pagination } from "@/components/pagination";
 import { Button } from "@/components/ui/button";
-import { CARD_EDIT_PATH } from "@/lib/creator-card";
+import { CARD_EDIT_PATH, DANA_CALCULATOR } from "@/lib/creator-card";
 import { listPublicCards } from "@/lib/creator-cards";
 import { cardPhotoUrl } from "@/lib/creator-leaderboard";
 import {
@@ -67,6 +67,19 @@ export default function CreatorsPage(props: PageProps<"/creators">) {
               {CREATORS_DIRECTORY.card.note}
             </p>
           </div>
+          <p className="mt-5 max-w-[70ch] text-pretty text-sm leading-[1.5] text-muted-foreground">
+            {CREATORS_DIRECTORY.dana.note}{" "}
+            <a
+              href={DANA_CALCULATOR.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-2 hover:text-brand-cyan"
+            >
+              {DANA_CALCULATOR.name}
+              <span className="sr-only"> (opens in new tab)</span>
+            </a>
+            .
+          </p>
           <Suspense fallback={<DirectoryFallback />}>
             <Directory searchParams={props.searchParams} />
           </Suspense>

@@ -129,6 +129,7 @@ export async function cardHome(row: CreatorCard, user: { picture: string | null 
       contentTypes: row.contentTypes,
       contentTypesOther: row.contentTypesOther,
       tagline: row.tagline,
+      dana: row.dana,
       socials: row.socials,
       totalFollowers: followers,
     },

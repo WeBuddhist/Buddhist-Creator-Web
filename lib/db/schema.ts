@@ -279,6 +279,10 @@ export const creatorCards = pgTable(
     contentTypesOther: text("content_types_other"),
     /** One line about the creator's work, shown on the card. */
     tagline: text("tagline"),
+    /** What offering (dāna) the creator would welcome for a collaboration,
+        in their own words. Optional, and never a price: offerings are
+        voluntary. */
+    dana: text("dana"),
     /** The S3 key of the card's photo: one the creator uploaded, or, on a
         card the team made, the picture from the creator's public profile
         (PROFILE_PICTURE_PREFIX in lib/creator-card.ts). Null means the

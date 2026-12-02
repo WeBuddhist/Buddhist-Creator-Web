@@ -83,6 +83,8 @@ export function CreatorCard({
   const name = card.displayName.trim();
   const type = creatorTypeLabel(card.creatorType);
   const tagline = card.tagline?.trim();
+  // Optional, so never a blank to fill, even beside the form.
+  const dana = card.dana?.trim();
   const languages = cardLabels(
     CARD_LANGUAGES,
     card.languages,
@@ -222,7 +224,7 @@ export function CreatorCard({
           </p>
         )}
 
-        {(content.length > 0 || languages.length > 0 || preview) && (
+        {(content.length > 0 || languages.length > 0 || dana || preview) && (
           <dl className="mt-5 flex flex-col gap-3 border-t border-border pt-4">
             {(content.length > 0 || preview) && (
               <div>
@@ -255,6 +257,13 @@ export function CreatorCard({
                     ? languages.join(" · ")
                     : blank("Your languages")}
                 </dd>
+              </div>
+            )}
+            {dana && (
+              <div>
+                {/* An offering, given freely: never a rate. */}
+                <dt className={rowLabel}>Dāna / offerings</dt>
+                <dd className="mt-0.5 wrap-anywhere text-sm leading-[1.5]">{dana}</dd>
               </div>
             )}
           </dl>

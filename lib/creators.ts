@@ -187,6 +187,11 @@ export const CREATORS_DIRECTORY = {
      they can do. Two short lines, because the corner is narrow on a
      phone. */
   claim: { ask: "Is this you?", action: "Claim & complete" },
+  /* Working with a creator: no rates, only dāna. The link is
+     DANA_CALCULATOR in lib/creator-card.ts. */
+  dana: {
+    note: "Want to work with a creator? There are no rates here. Collaborations are met with dāna: a voluntary offering, of whatever you choose. Some creators say on their card what they would welcome. For a rough idea of what accounts of a size are usually offered, try",
+  },
 } as const;
 
 export const SEARCH_MAX = 80;

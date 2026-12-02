@@ -134,6 +134,7 @@ function sameContent(card: CreatorCard, values: CardValues) {
     contentTypes: (card.contentTypes ?? []) as CardValues["contentTypes"],
     contentTypesOther: card.contentTypesOther,
     tagline: card.tagline ?? "",
+    dana: card.dana,
     socials: card.socials,
   };
   const keys = Object.keys(stored) as (keyof typeof stored)[];
@@ -526,6 +527,7 @@ export type PublicCard = Pick<
   | "contentTypes"
   | "contentTypesOther"
   | "tagline"
+  | "dana"
   | "photoKey"
   | "socials"
   | "totalFollowers"
@@ -566,6 +568,7 @@ export async function listPublicCards(view: CreatorsView, page = 1) {
         contentTypes: creatorCards.contentTypes,
         contentTypesOther: creatorCards.contentTypesOther,
         tagline: creatorCards.tagline,
+        dana: creatorCards.dana,
         photoKey: creatorCards.photoKey,
         socials: creatorCards.socials,
         totalFollowers: creatorCards.totalFollowers,

@@ -5,6 +5,13 @@ a photo, display name, country, whether they create as a monastic, lay
 practitioner, organization or teacher, the languages they publish in, the
 kinds of content they make, one line about their work, and their links.
 
+A card may also say what **dāna / offerings** the creator would welcome for
+a collaboration. It is optional and never a rate: the site lists no prices,
+and anyone who works with a creator makes a voluntary offering of their
+choosing. The form and the directory link to an outside calculator
+(`DANA_CALCULATOR` in `lib/creator-card.ts`) for a rough idea of what
+accounts of a size are usually offered.
+
 Approved cards are public in the directory at `/creators`, most followed
 first, thirty to a page, searchable by name and filterable by country.
 Both filters live in the URL and the database does the narrowing.

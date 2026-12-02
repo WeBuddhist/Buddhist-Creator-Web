@@ -26,6 +26,16 @@ export const CLAIM_NOTE_MAX = 1000;
 
 export const CARD_NAME_MAX = 80;
 export const CARD_TAGLINE_MAX = 140;
+export const CARD_DANA_MAX = 140;
+
+/* Creators are not hired at a rate. A collaboration is met with dāna, an
+   offering the giver chooses freely, and a card may say what offering the
+   creator would welcome. People who want a rough idea of what accounts of
+   a size are usually offered are sent to an outside calculator. */
+export const DANA_CALCULATOR = {
+  name: "HypeAuditor’s influencer pricing calculator",
+  href: "https://hypeauditor.com/free-tools/instagram-pricing-calculator/",
+} as const;
 const OTHER_MAX = 120;
 const LINK_MAX = 1000;
 
@@ -299,6 +309,8 @@ export type CardContent = {
   contentTypes: string[] | null;
   contentTypesOther: string | null;
   tagline: string | null;
+  /** What offering the creator would welcome for a collaboration. Optional. */
+  dana?: string | null;
   socials: Record<string, string | undefined>;
   /** The follower counts added together. The card shows it once it is
       above zero: "0 followers" tells a reader nothing. */
@@ -548,6 +560,7 @@ export const cardSchema = z
     tagline: line.pipe(
       z.string().min(1, REQUIRED).max(CARD_TAGLINE_MAX, `Keep it to one line, under ${CARD_TAGLINE_MAX} characters`),
     ),
+    dana: optionalLine(CARD_DANA_MAX),
     socials: linksFor("your", "Add at least one link, so people can find your work"),
   })
   /* An "other" needs its text. These two look across fields, and zod
@@ -640,6 +653,7 @@ export function cardFormValues(formData: FormData) {
     contentTypes: list("contentTypes"),
     contentTypesOther: text("contentTypesOther"),
     tagline: text("tagline"),
+    dana: text("dana"),
     socials: Object.fromEntries(CARD_SOCIALS.map(({ value }) => [value, text(`socials.${value}`)])),
   };
 }

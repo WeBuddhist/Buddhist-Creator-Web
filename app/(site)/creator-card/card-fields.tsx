@@ -22,7 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { CARD_SOCIALS, CARD_TAGLINE_MAX, type CardSocial } from "@/lib/creator-card";
+import { CARD_DANA_MAX, CARD_SOCIALS, CARD_TAGLINE_MAX, DANA_CALCULATOR, type CardSocial } from "@/lib/creator-card";
 import type { Option } from "@/lib/registration-2027";
 import { cn } from "@/lib/utils";
 
@@ -359,6 +359,66 @@ export function TaglineField({
       </p>
       {error && (
         <p id="tagline-error" className={errorText}>
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/* What offering the creator would welcome. Not a rate: the card never
+   asks for a price, since an offering (dāna) is the giver's to choose.
+   Optional, one line like the tagline, with an outside calculator for
+   anyone who wants a rough idea of what accounts of a size are offered. */
+export function DanaField({
+  value,
+  onChange,
+  error,
+  readOnly,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  error?: string;
+  readOnly?: boolean;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor="dana">
+        Dāna / offerings <span className="font-normal text-muted-foreground">(optional)</span>
+      </Label>
+      <Textarea
+        id="dana"
+        name="dana"
+        rows={1}
+        value={value}
+        onChange={(event) => onChange(event.target.value.replace(/[\r\n]+/g, " "))}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && !event.nativeEvent.isComposing) event.preventDefault();
+        }}
+        maxLength={CARD_DANA_MAX}
+        aria-invalid={!!error}
+        aria-describedby={error ? "dana-hint dana-error" : "dana-hint"}
+        placeholder="Offerings welcome for collaborations and sponsored videos"
+        readOnly={readOnly}
+        className={cn("min-h-11 resize-none px-3.5 py-2.5 leading-[1.5]", readOnly && readOnlyField)}
+      />
+      <p id="dana-hint" className="text-sm text-muted-foreground">
+        Shown on your card. There are no rates here: anyone who works with you makes a voluntary offering, of
+        whatever they choose. For a rough idea of what accounts your size are usually offered, try{" "}
+        <a href={DANA_CALCULATOR.href} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+          {DANA_CALCULATOR.name}
+          <span className="sr-only"> (opens in new tab)</span>
+        </a>
+        .
+        {!readOnly && (
+          <>
+            {" "}
+            <span className="tabular-nums">{value.length}</span> of {CARD_DANA_MAX} characters.
+          </>
+        )}
+      </p>
+      {error && (
+        <p id="dana-error" className={errorText}>
           {error}
         </p>
       )}

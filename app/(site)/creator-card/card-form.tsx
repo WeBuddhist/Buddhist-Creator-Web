@@ -46,7 +46,7 @@ import { loginUrl } from "@/lib/login-url";
 import { sessionEnded } from "@/lib/session-ended";
 import { cn } from "@/lib/utils";
 import { submitCardAction, type CardSaveResult } from "./actions";
-import { ChipGroup, LinkField, PhotoField, Section, TaglineField } from "./card-fields";
+import { ChipGroup, DanaField, LinkField, PhotoField, Section, TaglineField } from "./card-fields";
 
 /** The creator's card as the page hands it over: what it says and where it
     stands. The reviewer's note comes only with a rejection. `photoUrl` is
@@ -74,6 +74,7 @@ type FieldSource = Pick<
   | "contentTypes"
   | "contentTypesOther"
   | "tagline"
+  | "dana"
   | "socials"
 >;
 
@@ -86,6 +87,7 @@ type Values = {
   contentTypes: string[];
   contentTypesOther: string;
   tagline: string;
+  dana: string;
   socials: Record<CardSocial, string>;
 };
 
@@ -108,6 +110,7 @@ function toValues(card: FieldSource | null, accountName: string | null): Values 
     contentTypes: card?.contentTypes ?? [],
     contentTypesOther: card?.contentTypesOther ?? "",
     tagline: card?.tagline ?? "",
+    dana: card?.dana ?? "",
     socials: Object.fromEntries(CARD_SOCIALS.map(({ value }) => [value, card?.socials[value] ?? ""])) as Record<
       CardSocial,
       string
@@ -166,6 +169,7 @@ const PROBLEM_FIELDS: readonly (readonly [keyof CardFieldErrors, string])[] = [
     (social): readonly [keyof CardFieldErrors, string] => [`socials.${social.value}`, `#socials-${social.value}`],
   ),
   ["socials", `#socials-${CARD_SOCIALS[0].value}`],
+  ["dana", "#dana"],
 ];
 
 /** Says a save was refused, and takes the creator to the first answer to fix. */
@@ -460,6 +464,10 @@ export function CardForm({
               <span className="font-display text-2xl leading-none tabular-nums">{formatCount(total)}</span>
             </p>
           )}
+        </Section>
+
+        <Section title="Dāna / offerings">
+          <DanaField value={values.dana} onChange={(v) => set("dana", v)} error={errors.dana?.[0]} />
         </Section>
 
         {errors.form && (
