@@ -150,6 +150,7 @@ async function cardContent(row: CreatorCard): Promise<CardContent> {
     contentTypes: row.contentTypes,
     contentTypesOther: row.contentTypesOther,
     tagline: row.tagline,
+    dana: row.dana,
     socials: row.socials,
     totalFollowers: row.totalFollowers,
   };

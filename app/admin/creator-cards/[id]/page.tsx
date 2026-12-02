@@ -99,6 +99,7 @@ async function Loaded({ params }: { params: PageProps<"/admin/creator-cards/[id]
     { label: "Publishes in", value: languages.length > 0 ? <Chips items={languages} /> : null },
     { label: "Content", value: content.length > 0 ? <Chips items={content} /> : null },
     { label: "One line", value: card.tagline },
+    { label: "Dāna / offerings", value: card.dana },
     ...links.flatMap(({ value: place, label, url }) => {
       const counted = COUNTED_SOCIALS.find((social) => social.value === place);
       const count = counted && followers[counted.value];

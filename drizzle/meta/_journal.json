@@ -218,6 +218,13 @@
       "when": 1795171974152,
       "tag": "0030_follower_checks_weekly",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796204358611,
+      "tag": "0031_card_dana",
+      "breakpoints": true
     }
   ]
 }
