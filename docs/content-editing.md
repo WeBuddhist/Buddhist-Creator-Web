@@ -11,7 +11,7 @@ build` catches a missing field.
 | `lib/get-involved.ts` | Get Involved page |
 | `lib/events.ts` | Events listing |
 | `lib/convention-2026.ts` | Convention 2026 page |
-| `lib/convention-2027.ts` | Convention 2027 page, including the registration switch |
+| `lib/convention-2027.ts` | Convention 2027 page, including the registration switch and the timetable |
 | `lib/registration-2027.ts` | Registration form copy, option lists and validation |
 | `lib/awards-2027.ts` | The 2027 awards, their page and the nomination form, including the nominations switch |
 | `lib/team.ts` | The team |
