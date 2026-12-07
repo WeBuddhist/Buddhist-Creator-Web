@@ -3,13 +3,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRightIcon, XIcon } from "@phosphor-icons/react";
-import { CardStand, TierCard, TierCardFace, faceLabel } from "@/components/creator-card/tier-card";
+import { TierCard } from "@/components/creator-card/tier-card";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { CREATOR_CARD, creatorHref, type DeckCard } from "@/lib/creators";
 import { cn } from "@/lib/utils";
 
 /* Creator cards in a grid: two to a row on a phone, three from sm, four
-   from lg. Each shows its front. A press opens the card, larger: a sheet
+   from lg. Each shows its front, and with a mouse resting on it turns
+   over to its back by itself. A press opens the card, larger: a sheet
    from the foot of a phone's screen, a dialog in the middle of a wider
    one, with the page dimmed behind. There it turns over to its back, and
    it has a link to its own page.
@@ -42,7 +43,7 @@ export function CardDeck({
             key={card.id}
             className={cn(featured && index === 0 && "col-span-2 mx-auto w-full max-w-[22rem] sm:row-span-2 sm:max-w-none")}
           >
-            <CardTile card={card} onOpen={() => setOpened(card)} />
+            <TierCard card={card} own={card.id === ownId} onOpen={() => setOpened(card)} />
           </li>
         ))}
       </ul>
@@ -84,22 +85,5 @@ export function CardDeck({
         </DialogContent>
       </Dialog>
     </>
-  );
-}
-
-/** A card in the grid: its front, which opens it. */
-function CardTile({ card, onOpen }: { card: DeckCard; onOpen: () => void }) {
-  return (
-    <CardStand tier={card.tier}>
-      <button
-        type="button"
-        onClick={onOpen}
-        aria-haspopup="dialog"
-        aria-label={faceLabel(card)}
-        className="block aspect-[5/7] w-full cursor-pointer rounded-[6.25cqw] text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
-        <TierCardFace card={card} />
-      </button>
-    </CardStand>
   );
 }
