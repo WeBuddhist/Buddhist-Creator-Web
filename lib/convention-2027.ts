@@ -95,6 +95,103 @@ export const CLOSING = {
 export const CONVENTION_PATH = "/convention/2027";
 export const REGISTRATION_ID = "registration";
 
+/* The programme timetable, typed from its Canva design. It opens from a
+   button above the registration card. Each time is when the item starts.
+   `highlight` marks the main sessions, which get a gold bar; `quiet` marks
+   meals and free time, which are set lighter. */
+export type TimetableItem = {
+  time: string;
+  title: string;
+  highlight?: boolean;
+  quiet?: boolean;
+};
+
+export type TimetableDay = {
+  label: string;
+  title: string;
+  /** As printed, and as a date for the page's `<time>`. */
+  date: { label: string; value: string };
+  items: TimetableItem[];
+};
+
+export const TIMETABLE: {
+  eyebrow: string;
+  title: string;
+  description: string;
+  showLabel: string;
+  hideLabel: string;
+  days: TimetableDay[];
+} = {
+  eyebrow: "Four days in Nagpur",
+  title: "Programme timetable",
+  /** The line under the title in the Canva design. */
+  description: "Learn. Create. Connect. Share the Dharma with the world.",
+  showLabel: "View the timetable",
+  hideLabel: "Hide the timetable",
+  days: [
+    {
+      label: "Day 1",
+      title: "Welcome",
+      date: { label: "Thursday, 18 February", value: "2027-02-18" },
+      items: [
+        { time: "9:00 am", title: "Art Exhibition opens", highlight: true },
+        { time: "2:30 pm", title: "Registration and check-in" },
+        { time: "5:00 pm", title: "Free time and settling in", quiet: true },
+        { time: "6:30 pm", title: "Welcome and ice-breaking" },
+        { time: "7:30 pm", title: "Welcome dinner" },
+      ],
+    },
+    {
+      label: "Day 2",
+      title: "Inaugural Day",
+      date: { label: "Friday, 19 February", value: "2027-02-19" },
+      items: [
+        { time: "7:30 am", title: "Breakfast", quiet: true },
+        { time: "9:30 am", title: "Opening session" },
+        { time: "10:30 am", title: "Panel Discussion: Buddhism in the Digital Age", highlight: true },
+        { time: "11:30 am", title: "Lunch", quiet: true },
+        { time: "1:00 pm", title: "Networking time" },
+        { time: "2:30 pm", title: "Buddhist Story AI Lab: Part 1", highlight: true },
+        { time: "4:30 pm", title: "Lightning Talks 1", highlight: true },
+        { time: "5:45 pm", title: "Meet-and-greet" },
+        { time: "7:00 pm", title: "Dinner", quiet: true },
+        { time: "7:30 pm", title: "Networking evening with games" },
+      ],
+    },
+    {
+      label: "Day 3",
+      title: "Create & Share",
+      date: { label: "Saturday, 20 February", value: "2027-02-20" },
+      items: [
+        { time: "7:30 am", title: "Breakfast", quiet: true },
+        { time: "9:00 am", title: "Setting the tone" },
+        { time: "9:30 am", title: "Buddhist Story AI Lab: Part 2", highlight: true },
+        { time: "11:30 am", title: "Lunch", quiet: true },
+        { time: "1:00 pm", title: "Networking time" },
+        { time: "2:30 pm", title: "Buddhist Story AI Lab: Part 3", highlight: true },
+        { time: "4:30 pm", title: "Lightning Talks 2", highlight: true },
+        { time: "5:45 pm", title: "Meet-and-greet" },
+        { time: "7:00 pm", title: "Dinner and free evening", quiet: true },
+      ],
+    },
+    {
+      label: "Day 4",
+      title: "Awards & Closing",
+      date: { label: "Sunday, 21 February", value: "2027-02-21" },
+      items: [
+        { time: "7:30 am", title: "Breakfast", quiet: true },
+        { time: "9:00 am", title: "Setting the tone" },
+        { time: "9:30 am", title: "Influencer Club", highlight: true },
+        { time: "11:30 am", title: "Lunch", quiet: true },
+        { time: "1:00 pm", title: "Planning the next convention" },
+        { time: "2:30 pm", title: "Move to the closing venue", quiet: true },
+        { time: "3:00 pm", title: "Awards ceremony and closing", highlight: true },
+        { time: "5:00 pm", title: "Gala dinner and performances", highlight: true },
+      ],
+    },
+  ],
+};
+
 export const REGISTRATION = {
   title: "Registration is open",
   /** Flip to false to take the form offline: the register button is then

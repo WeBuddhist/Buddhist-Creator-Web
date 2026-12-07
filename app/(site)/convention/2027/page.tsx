@@ -18,6 +18,7 @@ import {
   RegistrationAction,
 } from "@/components/convention/registration-action";
 import { SectionHeading, card, cardInner, panel } from "@/components/convention/section-heading";
+import { Timetable } from "@/components/convention/timetable";
 import { ctaLink } from "@/components/events/event-card";
 import { InView } from "@/components/home/in-view";
 import { Button } from "@/components/ui/button";
@@ -61,7 +62,7 @@ const ICONS: Record<ProgrammeItem["id"], typeof MicrophoneStageIcon> = {
 
    1. The theme, as an editorial split: the title on the left, the lede and
       the welcome on the right, closing on a link to last year's report.
-   2. Registration, one wide panel: the facts a reader came for as a
+   2. Registration, one wide panel, with the timetable button above it: the facts a reader came for as a
       labelled list, and beside them the one action (applying, or for
       someone with an application, getting back to it). The awards card
       follows close under it, the page's other action.
@@ -115,13 +116,18 @@ export default function Convention2027Page() {
             </div>
           </div>
 
+          {/* The timetable, behind a button so it stays out of the way
+              until asked for, just above the registration it belongs
+              with. */}
+          <Timetable className="mt-16 lg:mt-24" />
+
           {/* Registration: the site's white card, split in two.
               The facts read first; the action sits beside them from `lg`,
               under them before that, with a hairline between the two. */}
           <section
             id={REGISTRATION_ID}
             aria-labelledby="registration-title"
-            className={cn(card, "mt-16 scroll-mt-6 lg:mt-24")}
+            className={cn(card, "mt-6 scroll-mt-6 lg:mt-8")}
           >
             <div
               className={cn(
