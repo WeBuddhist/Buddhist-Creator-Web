@@ -38,14 +38,14 @@ import logoMark from "@/assets/logo-mark-white.png";
    (lib/card-patterns.ts); the tier's colours and patterns reach them as
    custom properties (cardStyle).
 
-   - TierCardFace: the front alone, for the directory's grid, where a
-     press opens the card rather than turning it (components/creators/
-     card-deck.tsx).
+   - TierCardFace: the front alone, drawn by TierCard.
    - TierCard: the card that turns. A press on the front turns it in 0.6
-     seconds; the back has its own button to turn it back. Each side is a
-     real face, never the other mirrored: the side turned away is made
-     invisible half way through the turn and inert. With reduced motion
-     the turn is a fade.
+     seconds; the back has its own button to turn it back. In the
+     directory's grid (components/creators/card-deck.tsx) a resting mouse
+     turns it instead, and a press opens it. Each side is a real face,
+     never the other mirrored: the side turned away is made invisible
+     half way through the turn and inert. With reduced motion the turn is
+     a fade.
 
    With a mouse the card leans toward the pointer, and the seal's foil
    catches the light; reduced motion keeps it still. */
@@ -267,19 +267,57 @@ const side = cn(
 );
 const away = "invisible motion-reduce:opacity-0";
 
+/* How long a mouse rests on a card before it turns over by itself, so a
+   pointer passing across the grid does not set every card it crosses
+   spinning. */
+const HOVER_TURN_MS = 150;
+
 /** The card that turns over. `own` is for the creator's own card, which
-    offers its owner the form instead of a claim. */
-export function TierCard({ card, own = false, className }: { card: DeckCard; own?: boolean; className?: string }) {
+    offers its owner the form instead of a claim.
+
+    In the directory's grid (`onOpen`), a mouse resting on the card turns
+    it over by itself and leaving turns it back, so its back is a glance
+    away; a press on either side, outside the back's own links and
+    buttons, opens the card instead. Touch has no hover, so there a press
+    on the front opens it, as before. */
+export function TierCard({
+  card,
+  own = false,
+  onOpen,
+  className,
+}: {
+  card: DeckCard;
+  own?: boolean;
+  onOpen?: () => void;
+  className?: string;
+}) {
   const [turned, setTurned] = useState(false);
   const front = useRef<HTMLButtonElement>(null);
   const back = useRef<HTMLButtonElement>(null);
   /* The side turned away is inert, so focus goes to the other side, once
      it has appeared: a side is hidden until half way through the turn,
-     and a hidden element cannot take focus. */
+     and a hidden element cannot take focus. A turn by hover moves no
+     focus: nobody asked to go anywhere. */
   const turning = useRef(false);
-  const turn = (next: boolean) => {
-    turning.current = true;
+  const turn = (next: boolean, moveFocus = true) => {
+    turning.current = moveFocus;
     setTurned(next);
+  };
+  const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /* On the stand, which does not turn: the turning card is edge-on half
+     way through, and the pointer would leave it and turn it straight
+     back. */
+  const hover = onOpen && {
+    onPointerEnter(event: PointerEvent<HTMLDivElement>) {
+      if (event.pointerType !== "mouse") return;
+      clearTimeout(hoverTimer.current);
+      hoverTimer.current = setTimeout(() => turn(true, false), HOVER_TURN_MS);
+    },
+    onPointerLeave(event: PointerEvent<HTMLDivElement>) {
+      if (event.pointerType !== "mouse") return;
+      clearTimeout(hoverTimer.current);
+      turn(false, false);
+    },
   };
   const arrived = (to: "front" | "back") => (event: TransitionEvent<HTMLElement>) => {
     if (!turning.current || event.target !== event.currentTarget || event.propertyName !== "visibility") return;
@@ -290,29 +328,44 @@ export function TierCard({ card, own = false, className }: { card: DeckCard; own
 
   return (
     <CardStand tier={card.tier} className={className}>
-      <div
-        className={cn(
-          "relative aspect-[5/7] [transform-style:preserve-3d] motion-safe:transition-transform motion-safe:duration-600 motion-safe:ease-in-out",
-          turned && "motion-safe:[transform:rotateY(180deg)]",
-        )}
-      >
-        <button
-          ref={front}
-          type="button"
-          inert={turned}
-          onClick={() => turn(true)}
-          onTransitionEnd={arrived("front")}
-          aria-label={`${faceLabel(card)}. ${CREATOR_CARD.flip}`}
-          className={cn(side, "block cursor-pointer rounded-[6.25cqw]", ring, turned && away)}
-        >
-          <TierCardFace card={card} />
-        </button>
+      <div {...hover}>
         <div
-          inert={!turned}
-          onTransitionEnd={arrived("back")}
-          className={cn(side, "motion-safe:[transform:rotateY(180deg)]", !turned && away)}
+          className={cn(
+            "relative aspect-[5/7] [transform-style:preserve-3d] motion-safe:transition-transform motion-safe:duration-600 motion-safe:ease-in-out",
+            turned && "motion-safe:[transform:rotateY(180deg)]",
+          )}
         >
-          <TierCardBack card={card} own={own} turnBack={back} onTurnBack={() => turn(false)} />
+          <button
+            ref={front}
+            type="button"
+            inert={turned}
+            onClick={onOpen ?? (() => turn(true))}
+            onTransitionEnd={arrived("front")}
+            aria-haspopup={onOpen ? "dialog" : undefined}
+            aria-label={onOpen ? faceLabel(card) : `${faceLabel(card)}. ${CREATOR_CARD.flip}`}
+            className={cn(side, "block cursor-pointer rounded-[6.25cqw]", ring, turned && away)}
+          >
+            <TierCardFace card={card} />
+          </button>
+          <div
+            inert={!turned}
+            onTransitionEnd={arrived("back")}
+            // Only a mouse reaches the back in the grid; the keyboard opens the card from the front.
+            onClick={
+              onOpen &&
+              ((event) => {
+                if (!(event.target as HTMLElement).closest("a, button")) onOpen();
+              })
+            }
+            className={cn(side, "motion-safe:[transform:rotateY(180deg)]", onOpen && "cursor-pointer", !turned && away)}
+          >
+            <TierCardBack
+              card={card}
+              own={own}
+              turnBack={back}
+              onTurnBack={onOpen ? undefined : () => turn(false)}
+            />
+          </div>
         </div>
       </div>
     </CardStand>
@@ -330,20 +383,23 @@ function TierCardBack({
   card: DeckCard;
   own: boolean;
   turnBack: Ref<HTMLButtonElement>;
-  onTurnBack: () => void;
+  /** Absent where the card turns back by itself, when the mouse leaves. */
+  onTurnBack?: () => void;
 }) {
   return (
     <div className={cn(cardSide, "items-center overflow-y-auto overscroll-contain px-[1.75em] pt-[2em] pb-[1.5em] text-white")}>
       <div aria-hidden className="card-back absolute inset-0 rounded-[inherit]" />
-      <button
-        ref={turnBack}
-        type="button"
-        onClick={onTurnBack}
-        aria-label={CREATOR_CARD.flipBack}
-        className="absolute top-[0.75em] right-[0.75em] z-[1] flex size-11 cursor-pointer items-center justify-center rounded-full text-white/85 transition-[background-color] duration-150 ease-hover hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-      >
-        <ArrowClockwiseIcon aria-hidden weight="bold" className="size-5 -scale-x-100" />
-      </button>
+      {onTurnBack && (
+        <button
+          ref={turnBack}
+          type="button"
+          onClick={onTurnBack}
+          aria-label={CREATOR_CARD.flipBack}
+          className="absolute top-[0.75em] right-[0.75em] z-[1] flex size-11 cursor-pointer items-center justify-center rounded-full text-white/85 transition-[background-color] duration-150 ease-hover hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        >
+          <ArrowClockwiseIcon aria-hidden weight="bold" className="size-5 -scale-x-100" />
+        </button>
+      )}
 
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
