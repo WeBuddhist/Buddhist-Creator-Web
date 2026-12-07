@@ -92,23 +92,6 @@ export const ONGOING_EVENTS: EventEntry[] = [
       alt: "Illustration of a figure with hands joined in prayer, filled with golden lotus flowers, before sunlit dunes",
     },
   },
-<<<<<<< Updated upstream
-  {
-    title: "Daily Tipitaka",
-    date: { label: "Daily" },
-    location: "Online",
-    description: "A daily reading of the Pali canon, one passage at a time, shared with monastics and lay practitioners around the world.",
-    href: "https://webuddhist.com/plans",
-    external: true,
-    cta: "Join the challenge",
-    programOnly: true,
-    image: {
-      src: dailyTipitaka,
-      alt: "Illustration of monks and lay practitioners seated in a row reading scriptures beneath a Dharma wheel",
-    },
-  },
-=======
->>>>>>> Stashed changes
 ];
 
 export const UPCOMING_EVENTS: EventEntry[] = [
