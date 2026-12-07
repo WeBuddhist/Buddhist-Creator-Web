@@ -282,18 +282,19 @@ function Moved({ standing }: { standing: NonNullable<CardHome["standing"]> }) {
   );
 }
 
-/* The figures under the title: the audience, what the week added to it,
-   and the place among the creators of the same country. One, two or three
-   of them, as the card has them. */
+/* The figures under the title: the audience, what the week added to it
+   (only when it added: a loss is not shown), and the place among the
+   creators of the same country. One, two or three of them, as the card
+   has them. */
 function Figures({ home }: { home: CardHome }) {
   const cells: { name: string; value: ReactNode; note?: ReactNode }[] = [
     { name: "Followers", value: formatCompact(home.followers), note: "all channels" },
   ];
-  if (home.gain) {
+  if (home.gain !== null && home.gain > 0) {
     cells.push({
       name: "Since last week",
-      value: `${home.gain > 0 ? "+" : "−"}${formatCount(Math.abs(home.gain))}`,
-      note: plural(Math.abs(home.gain), "follower", "followers"),
+      value: `+${formatCount(home.gain)}`,
+      note: plural(home.gain, "follower", "followers"),
     });
   }
   if (home.inCountry && home.card.country) {
@@ -637,9 +638,11 @@ function ChannelRow({ channel, status, first }: { channel: HomeChannel; status: 
             </span>{" "}
             <span className="text-sm text-muted-foreground">{channel.audience.toLowerCase()}</span>
           </p>
-          {(!!channel.gain || channel.standing) && (
+          {((channel.gain ?? 0) > 0 || channel.standing) && (
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 md:justify-end">
-              {!!channel.gain && <Change gain={channel.gain} className="text-sm leading-[1.3]" />}
+              {channel.gain != null && channel.gain > 0 && (
+                <Change gain={channel.gain} className="text-sm leading-[1.3]" />
+              )}
               {channel.standing && (
                 <p className="text-sm leading-[1.3] text-muted-foreground tabular-nums">
                   <span className="sr-only">Rank </span>#{formatCount(channel.standing.rank)} of{" "}
