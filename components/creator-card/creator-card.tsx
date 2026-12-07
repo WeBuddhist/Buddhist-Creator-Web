@@ -1,14 +1,4 @@
-import {
-  FacebookLogoIcon,
-  GlobeSimpleIcon,
-  InstagramLogoIcon,
-  MapPinIcon,
-  TiktokLogoIcon,
-  UsersIcon,
-  XLogoIcon,
-  YoutubeLogoIcon,
-} from "@phosphor-icons/react/dist/ssr";
-import type { Icon } from "@phosphor-icons/react";
+import { MapPinIcon, UsersIcon } from "@phosphor-icons/react/dist/ssr";
 import type * as React from "react";
 import {
   framedCard,
@@ -16,6 +6,7 @@ import {
   label,
 } from "@/components/convention/section-heading";
 import { CardPhoto } from "@/components/creator-card/card-photo";
+import { SOCIAL_ICON } from "@/components/creator-card/social-icons";
 import { VerifiedMark } from "@/components/creator-card/verified-mark";
 import {
   CARD_CONTENT_TYPES,
@@ -24,21 +15,10 @@ import {
   cardLinks,
   creatorTypeLabel,
   type CardContent,
-  type CardSocial,
 } from "@/lib/creator-card";
 import { formatCount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-const SOCIAL_ICON: Record<CardSocial, Icon> = {
-  youtube: YoutubeLogoIcon,
-  instagram: InstagramLogoIcon,
-  facebook: FacebookLogoIcon,
-  // Douyin has no icon of its own here; its mark is the same note as TikTok's.
-  douyin: TiktokLogoIcon,
-  tiktok: TiktokLogoIcon,
-  x: XLogoIcon,
-  website: GlobeSimpleIcon,
-};
 
 const rowLabel = "text-xs font-medium text-muted-foreground";
 const linkChip =

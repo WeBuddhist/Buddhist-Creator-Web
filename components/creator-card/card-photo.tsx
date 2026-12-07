@@ -8,14 +8,16 @@ import { cn } from "@/lib/utils";
 /** The circle at each size: its box, that box in pixels, and the sizes of
     the initials and of the figure that stand in for a picture. */
 const SIZES = {
+  /* On the creator card's face, measured in the card's own em (a
+     twentieth of its width), so it grows and shrinks with the card. */
+  face: { box: "size-[6.5em]", pixels: 208, letters: "text-[2.25em]", figure: "size-[2.5em]" },
   card: { box: "size-26", pixels: 104, letters: "text-[2.25rem]", figure: "size-10" },
   field: { box: "size-20", pixels: 80, letters: "text-[1.75rem]", figure: "size-8" },
-  row: { box: "size-12", pixels: 48, letters: "text-[1.0625rem]", figure: "size-5" },
 } as const;
 
-/* The round photo of a creator: on the card itself (`card`), smaller
-   beside the form's photo field (`field`), and smallest in a row of the
-   leaderboard (`row`). A plain img rather than
+/* The round photo of a creator: on the creator card's face (`face`), on
+   the card the dashboard and the claim show (`card`),
+   and smaller beside the form's photo field (`field`). A plain img rather than
    next/image, for the reason the header's avatar gives: the picture comes
    from a sign-in provider's host or a presigned S3 URL, and none is worth
    a remote pattern at this size. No referrer, since Google's CDN refuses
@@ -38,7 +40,7 @@ export function CardPhoto({
   className,
 }: {
   src: string | null | undefined;
-  size?: "field" | "card" | "row";
+  size?: keyof typeof SIZES;
   /** Whose card it is, for the initials that stand in for a picture. */
   name?: string;
   className?: string;
@@ -75,8 +77,8 @@ export function CardPhoto({
       alt=""
       width={pixels}
       height={pixels}
-      // A row is one of hundreds, most of them far down the page.
-      loading={size === "row" ? "lazy" : undefined}
+      // A creator card is one of many, most of them further down the page.
+      loading={size === "face" ? "lazy" : undefined}
       decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setFailedSrc(src)}

@@ -550,7 +550,7 @@ function StatusBanner({ status, reviewNote }: { status: CreatorCardStatus | null
     tone = "border-brand-forest/30 bg-brand-forest/5 text-foreground";
     icon = <CheckCircleIcon className="mt-0.5 size-4 shrink-0 text-brand-forest" weight="fill" aria-hidden />;
     text =
-      "Your card is approved. A changed card goes back to our team for review, and is out of the directory and the leaderboard until it is approved again.";
+      "Your card is approved. A changed card goes back to our team for review, and is out of the directory until it is approved again.";
   } else {
     tone = "border-brand-maroon/30 bg-brand-maroon/5 text-foreground";
     icon = <WarningCircleIcon className="mt-0.5 size-4 shrink-0 text-brand-maroon" weight="fill" aria-hidden />;

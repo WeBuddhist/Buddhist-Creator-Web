@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { assertRole, Unauthorized } from "@/lib/auth";
 import { readCardPhoto } from "@/lib/card-photo-form";
 import {
@@ -24,6 +24,7 @@ import {
   updateTeamCard,
   type PhotoChange,
 } from "@/lib/creator-cards";
+import { DECK_TAG } from "@/lib/creator-deck";
 import { CREATORS_PATH } from "@/lib/creators";
 import { readCardLinks } from "@/lib/follower-refresh";
 import { forLog } from "@/lib/log-error";
@@ -62,6 +63,7 @@ export type TeamCardResult =
 const refused = (message: string): TeamCardResult => ({ ok: false, errors: { form: [message] } });
 
 function refreshPages() {
+  revalidateTag(DECK_TAG, "max");
   revalidatePath("/admin/creator-cards", "layout");
   revalidatePath(CREATORS_PATH);
   revalidatePath("/");

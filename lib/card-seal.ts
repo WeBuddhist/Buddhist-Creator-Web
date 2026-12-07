@@ -1,15 +1,15 @@
-/* The seal in the corner of a creator's own card: our lion on a small
+/* The seal on the edge of a creator card's photo: our lion on a small
    round sticker of holographic foil, the kind that marks a thing as the
    real one. Here are its shapes and colours, drawn in a square of 100
    units, for the two things that draw it: the card on the page
    (components/creator-card/card-seal.tsx), where the foil's colours run
-   across it as the card is turned, and the share picture
+   across it as the pointer comes over the card, and the share picture
    (lib/card-share.tsx), where it is still. */
 
-/** Its size on a creator's own card and how far in from the card's right
-    and bottom edges it sits, in rem. (On the leaderboard's cards it is a
-    step smaller and nearer the corner: LeadCard says how.) */
-export const SEAL = { size: 2.75, inset: 1 } as const;
+/** Its size on the card and where it sits on the photo's edge, in the
+    card's own em (a twentieth of its width): its middle on the circle,
+    low and to the right. */
+export const SEAL = { size: 2.25, right: 0.25, bottom: -0.5 } as const;
 
 const round = (value: number) => Math.round(value * 100) / 100;
 

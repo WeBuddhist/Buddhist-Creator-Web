@@ -11,11 +11,13 @@ import {
   audienceSpread,
   cardFollowers,
   cardLinkChecks,
+  cardStandings,
   countryStanding,
-  creatorLeaderboard,
   networkAudience,
+  type Standing,
 } from "@/lib/creator-cards";
-import { cardPhotoUrl } from "@/lib/creator-leaderboard";
+import { cardPhotoUrl, cardView, deckCard } from "@/lib/creator-deck";
+import type { DeckCard } from "@/lib/creators";
 import type { CreatorCard, CreatorCardStatus, FollowerCheckStatus } from "@/lib/db/schema";
 import { forLog } from "@/lib/log-error";
 
@@ -30,16 +32,6 @@ import { forLog } from "@/lib/log-error";
    was sent back, is on no board, so it has its details and its figures
    and no place. */
 
-/** A place on a board, and what the week did to it. */
-export type HomeStanding = {
-  rank: number;
-  outOf: number;
-  /** Places gained since last week's reading; null with nothing to compare. */
-  climbed: number | null;
-  /** On the board for the first time this week. */
-  fresh: boolean;
-};
-
 /** One of the card's links. A counted one has its figure and, once the
     card is approved, its place on that channel's board. */
 export type HomeChannel = {
@@ -50,7 +42,7 @@ export type HomeChannel = {
   audience: string | null;
   followers: number | null;
   gain: number | null;
-  standing: HomeStanding | null;
+  standing: Standing | null;
   /** Where the latest reading of this link stands; null before the first. */
   check: { status: FollowerCheckStatus; checkedAt: string } | null;
 };
@@ -64,12 +56,14 @@ export type CardHome = {
   reviewNote: string | null;
   submittedAt: string | null;
   card: CardContent & { countryCode: string | null };
+  /** The card as it is drawn: the one the directory shows, once it is approved. */
+  view: DeckCard;
   /** The followers of all counted channels together. */
   followers: number;
   /** Since last week's reading, on all channels; null with nothing to compare. */
   gain: number | null;
   /** On the board of all channels. */
-  standing: HomeStanding | null;
+  standing: Standing | null;
   /** Among the creators of the card's own country, when there is more than one. */
   inCountry: { rank: number; outOf: number } | null;
   channels: HomeChannel[];
@@ -79,9 +73,6 @@ export type CardHome = {
   network: HomeNetwork | null;
   /** When the counts were last read. */
   readAt: string | null;
-  /** Changes whenever the shared picture of the card would: the card was
-      edited, or the counts were read again. */
-  shareVersion: string;
 };
 
 /** The network's audience for the mission's meter, or null when it cannot
@@ -98,19 +89,19 @@ export async function homeNetwork(): Promise<HomeNetwork | null> {
 
 export async function cardHome(row: CreatorCard, user: { picture: string | null }): Promise<CardHome> {
   const approved = row.status === "approved";
-  const [photoUrl, checks, board, inCountry, spread, network] = await Promise.all([
+  const [photoUrl, checks, ranked, dealt, inCountry, spread, network] = await Promise.all([
     cardPhotoUrl({ photoKey: row.photoKey, ownerPicture: user.picture }),
     cardLinkChecks(row),
-    // No rows of the boards themselves: only where this card stands on them.
-    approved ? creatorLeaderboard({ limit: 0, standingOf: row.id }) : null,
+    approved ? cardStandings(row.id) : null,
+    approved ? deckCard(row.id) : null,
     countryStanding(row),
     approved ? audienceSpread() : null,
     homeNetwork(),
   ]);
 
   const figures = cardFollowers(row);
-  const standings = board?.standings ?? {};
-  const overall = standings.all;
+  const standings = ranked?.standings ?? {};
+  const overall = standings.all ?? null;
   const followers = Number(row.totalFollowers);
   const creators = spread?.reduce((sum, count) => sum + count, 0) ?? 0;
 
@@ -132,11 +123,16 @@ export async function cardHome(row: CreatorCard, user: { picture: string | null 
       socials: row.socials,
       totalFollowers: followers,
     },
+    // Not in the directory yet: drawn from the card itself, with no badges.
+    view:
+      dealt?.card ??
+      cardView(
+        { ...row, followers: figures, total: followers, claimed: row.userId !== null },
+        { photoUrl, gain: null, rank: null, climbed: null, fresh: false, badges: [], promotedFrom: null, verified: false },
+      ),
     followers,
-    gain: overall?.row.gain ?? null,
-    standing: overall
-      ? { rank: overall.rank, outOf: overall.outOf, climbed: overall.row.climbed, fresh: overall.row.fresh }
-      : null,
+    gain: overall?.gain ?? null,
+    standing: overall,
     // "First of one" says nothing.
     inCountry: inCountry && inCountry.outOf > 1 ? inCountry : null,
     channels: CARD_SOCIALS.flatMap((social): HomeChannel[] => {
@@ -152,15 +148,8 @@ export async function cardHome(row: CreatorCard, user: { picture: string | null 
           link,
           audience: "audience" in social ? social.audience : null,
           followers: counted ? figures[counted] : null,
-          gain: standing?.row.gain ?? null,
-          standing: standing
-            ? {
-                rank: standing.rank,
-                outOf: standing.outOf,
-                climbed: standing.row.climbed,
-                fresh: standing.row.fresh,
-              }
-            : null,
+          gain: standing?.gain ?? null,
+          standing: standing ?? null,
           check: check ? { status: check.status, checkedAt: check.checkedAt.toISOString() } : null,
         },
       ];
@@ -170,8 +159,7 @@ export async function cardHome(row: CreatorCard, user: { picture: string | null 
         ? { own: audienceBand(followers), counts: spread, creators }
         : null,
     network,
-    readAt: board?.readAt?.toISOString() ?? null,
-    shareVersion: `${row.updatedAt.getTime().toString(36)}.${(board?.readAt?.getTime() ?? 0).toString(36)}`,
+    readAt: ranked?.readAt?.toISOString() ?? null,
   };
 }
 

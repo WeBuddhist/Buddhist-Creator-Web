@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 import { assertRole, Unauthorized } from "@/lib/auth";
 import { CARD_PATH } from "@/lib/creator-card";
@@ -12,6 +12,7 @@ import {
   reviewClaim,
   undoClaimApproval,
 } from "@/lib/creator-cards";
+import { DECK_TAG } from "@/lib/creator-deck";
 import { CREATORS_PATH } from "@/lib/creators";
 import type { CreatorCardStatus } from "@/lib/db/schema";
 
@@ -65,6 +66,8 @@ export async function reviewCardAction(formData: FormData): Promise<ReviewResult
   revalidatePath("/admin/creator-cards", "layout");
   // The creator's own page shows where the card stands.
   revalidatePath(CARD_PATH);
+  // An approval, or one taken back, changes which cards the deck holds.
+  revalidateTag(DECK_TAG, "max");
   return { ok: true, at: new Date().toISOString() };
 }
 

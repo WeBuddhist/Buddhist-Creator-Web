@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-/* The creator's own page: their card, where it stands on the leaderboard
+/* The creator's own page: their card, where it stands among the creators
    and what it adds to the mission (card-home.tsx). Everything on it is
    about the person the session names, so nothing prerenders but the
    frame; the page streams in behind the boundary. The proxy has already

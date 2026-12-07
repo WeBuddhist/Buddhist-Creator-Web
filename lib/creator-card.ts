@@ -351,7 +351,7 @@ export const CARD_FORM = {
   intro:
     "A creator card says who you are, what you make and where to find it. Fill it in and send it to our team; we read every card before it is approved.",
   editIntro:
-    "Change what your card says and send it back to our team. A changed card is read again before it returns to the directory and the leaderboard.",
+    "Change what your card says and send it back to our team. A changed card is read again before it returns to the directory.",
   contact: "hello@buddhistcreators.com",
 } as const;
 
@@ -379,7 +379,7 @@ export const CARD_CLAIM = {
 } as const;
 
 /* The creator's own page (app/(site)/creator-card): the card, where it
-   stands on the leaderboard and what it adds to the mission. The figures
+   stands among the creators and what it adds to the mission. The figures
    are put into the sentences by the page. */
 export const CARD_HOME = {
   eyebrow: "Your creator card",
@@ -388,15 +388,15 @@ export const CARD_HOME = {
   resubmit: "Edit and resubmit",
   create: "Create your creator card",
   board: "See who is above you",
-  boardFirst: "See the leaderboard",
+  boardFirst: "See all creators",
   /* Nobody has a card yet. */
   none: {
     title: "Your place among Buddhist creators starts with a card",
-    lede: "A creator card says who you are, what you make and where to find it. Once our team approves it you are in the directory, your channels are counted for the leaderboard, and your followers count toward our mission.",
+    lede: "A creator card says who you are, what you make and where to find it. Once our team approves it you are in the directory, your channels are counted every week, and your followers count toward our mission.",
   },
   pending: {
     title: "Your card is with our team",
-    lede: "We read every card before it is approved. Your place on the leaderboard shows here once yours is.",
+    lede: "We read every card before it is approved. Your place among the creators shows here once yours is.",
     status: "In review",
   },
   rejected: {
@@ -409,16 +409,13 @@ export const CARD_HOME = {
     status: "Approved",
     /* Approved, with no figure to rank it on. */
     title: "Your card is approved",
+    uncounted: "Your followers have not been counted yet. Your place shows here after our next reading.",
+    unlinked: "Add a YouTube, Instagram, TikTok, Facebook or Douyin link to your card to be counted.",
   },
   card: {
     label: "Your card",
-    rank: "Rank",
     sample: "A sample of your card",
-    /* For the keyboard: a click on the card does the same. */
-    near: "Bring the card closer",
-    away: "Put the card back",
-    /* Under the card. */
-    edit: "Edit card",
+    sampleName: "Your name",
     details: "On your card",
     creates: "Creates",
     languages: "Publishes in",
@@ -438,28 +435,35 @@ export const CARD_HOME = {
     description:
       "We read each count from the channel itself: every week, and every three months on Douyin. Nobody types a number in.",
     lastRead: "Last read",
-    uncounted: "Not counted for the leaderboard",
+    uncounted: "Not counted",
     total: "All channels",
   },
   bands: {
     eyebrow: "Among all creators",
+    you: "You",
     description: (creators: string) =>
-      `How the ${creators} creators on the leaderboard are spread, by the followers of all their channels together.`,
+      `How the ${creators} counted creators are spread, by the followers of all their channels together.`,
   },
 } as const;
 
-/* Sharing the card (components/creator-card/share-card.tsx). */
+/* Sharing a card (components/creator-card/share-card.tsx): its owner's
+   own, or anyone's from the directory. */
 export const CARD_SHARE = {
-  open: "Share your card",
-  title: "Share your card",
-  description: "Post your card to your story or your feed. The picture shows it as it is today.",
+  title: { own: "Share your card", theirs: "Share this card" },
+  description: {
+    own: "Post your card to your story or your feed, or send its link. The picture shows it as it is today.",
+    theirs: "Post this card to your story or your feed, or send its link. The picture shows it as it is today.",
+  },
   shape: "Shape of the picture",
-  drawing: "Drawing your card…",
-  failed: "Your card could not be drawn just now. Close this and try again in a moment.",
-  alt: (shape: string) => `Your creator card, drawn for a ${shape}`,
+  drawing: "Drawing the card…",
+  failed: "The card could not be drawn just now. Close this and try again in a moment.",
+  alt: (name: string, shape: string) => `The creator card of ${name}, drawn for a ${shape}`,
   download: "Save picture",
-  share: "Share",
-  shareTitle: "My Buddhist Creators card",
+  share: "Share picture",
+  link: "Share link",
+  copied: "Link copied",
+  copyFailed: "The link could not be copied. Copy it from the address bar of the card's page.",
+  shareTitle: (name: string) => `${name} on Buddhist Creators`,
   shareFailed: "Sharing did not open. Save the picture and post it from your photos.",
 } as const;
 

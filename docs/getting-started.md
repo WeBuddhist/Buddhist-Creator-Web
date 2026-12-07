@@ -12,8 +12,8 @@ Open <http://localhost:3000>. `NEXT_PUBLIC_SITE_URL` is the one variable
 the site cannot start without: there is no fallback, so a sitemap or
 social card never points at the wrong host. Without Auth0 set, the proxy logs one warning and everything
 that needs a session (registration, nominations, creator cards, the
-dashboard) is off. Without a database, pages that read it (the
-leaderboard, the directory) cannot load their data.
+dashboard) is off. Without a database, pages that read it (the creator
+cards, the directory) cannot load their data.
 
 ## Run everything
 

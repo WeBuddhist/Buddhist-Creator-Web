@@ -5,9 +5,12 @@ a photo, display name, country, whether they create as a monastic, lay
 practitioner, organization or teacher, the languages they publish in, the
 kinds of content they make, one line about their work, and their links.
 
-Approved cards are public in the directory at `/creators`, most followed
-first, thirty to a page, searchable by name and filterable by country.
-Both filters live in the URL and the database does the narrowing.
+Approved cards are public in the directory at `/creators`, each as a
+collectible card whose tier comes from its followers and whose badge says
+how its week went (see
+[Follower counts, tiers and badges](followers-tiers-and-badges.md)).
+Every approved card also has a page of its own, `/creators/<card id>`,
+which is the link it is shared by.
 
 There are two kinds of card:
 
@@ -21,7 +24,7 @@ There are two kinds of card:
 
 | Route | What |
 | --- | --- |
-| `/creator-card` | The creator's own page. Their card, where the review stands, their place on the leaderboard and what the week did to it, each channel's own figure and place, how creators are spread by audience, and their part in the mission's figure. Also where a claim waits |
+| `/creator-card` | The creator's own page. Their card, where the review stands, their place among the most followed and what the week did to it, each channel's own figure and place, how creators are spread by audience, and their part in the mission's figure. Also where a claim waits |
 | `/creator-card/edit` | The form, with the card drawn beside it as they type |
 
 The form is only for making or changing a card. Sending it ends on
@@ -39,41 +42,79 @@ in the browser, checked on the server (one WebP or JPEG, at most 512 KB),
 and stored as a new object under `creator-cards/<user id>/`. The object it
 replaces is deleted.
 
-**On their page** the card is a collectible card like the leaderboard's top
-three, drawn in WebGL where the browser can (see
-[Architecture](../architecture.md#drawing-in-3d)). Its face is a pale cyan
-sky of Tibetan clouds (`lib/card-damask.ts`) that clears to pearl, with the
-lion on a small holographic seal in its bottom corner (`lib/card-seal.ts`,
-`components/creator-card/card-seal.tsx`) whose colours run as the card
-tilts. The leaderboard's top three carry the same seal on the edge of the
-photo. A click brings
-it forward to the middle of the screen, larger, spinning once round on its
-way, so its brand-cyan back is seen as it comes: woven cloth with the same
-clouds and the lion in white. A click on it or beside it, Escape or a scroll
-sends it back. A card waiting for review, or
-sent back, shows its details and figures but no place on any board.
+**On their page** the card is the same card the directory shows, with
+"Edit your card" on its back where others see "Claim". A card waiting for
+review, or sent back, is drawn from the card itself, white and with no
+badges, and has no place yet.
+
+## The card
+
+One card for every creator (`components/creator-card/tier-card.tsx`), the
+shape of a trading card (5:7), dressed as the leaderboard's first three
+places were. Everything on it is measured in the card's own em, a
+twentieth of its width, so it is drawn alike at any size. The surfaces are
+CSS (`card-surface`, `card-engraving`, `card-keyline` and `card-back` in
+`app/globals.css`); the patterns are SVG made in `lib/card-patterns.ts` from
+the tier's colours and served once each from `/card-patterns/<name>.svg`
+(prerendered at build); both reach the card as custom properties
+(`cardStyle`). The share picture draws the same SVGs. What only WebGL could
+do on the leaderboard's three cards (metal that mirrors the light, a film
+whose colour shifts as the card turns) is not drawn: a directory shows
+twenty cards at once.
+
+- **Front:** the tier's metal crowns the head, carrying its own pattern: a
+  lotus of three rings of petals on Gold, clouds on Silver, the endless
+  knot's weave on Bronze, with a dark lip on its edge (White: a sky of
+  clouds). The satin under it is engraved with fine waves, with our lion
+  pressed into its middle, and a keyline runs inside the rim.
+  Top left the tier's name, the place among the most followed raised out
+  of the metal, and the places moved since last week (▲/▼); top right the
+  flag; in the middle the photo with our lion seal on its edge
+  (`components/creator-card/card-seal.tsx`). Under them the week's news
+  (a promotion, the badge), the name (wrapped, never cut, set smaller when
+  long), the country, the followers, what the week did to them, and the
+  channels the count was read from.
+- **Back:** our cloth, brand cyan with the same clouds, and the lion in the
+  middle; the name, the line about their work, a button for each channel,
+  and at the foot "Claim and complete" (a card nobody owns), "Edit your
+  card" (its owner) or "Claimed by the creator", with Share beside it.
+- **Turning:** a press on the front turns it in 0.6 seconds and a button
+  on the back turns it back; the side turned away is hidden half way
+  through and inert, so its text is never seen mirrored and never reached
+  by the keyboard. Focus follows to the other side. With reduced motion
+  the turn is a fade.
+- **Lean:** with a mouse the card leans toward the pointer and the seal's
+  foil shows its colours; with reduced motion it keeps still.
+- **In the directory** a card shows its front, and a press opens it larger:
+  a sheet from the foot of a phone's screen, a dialog in the middle of a
+  wider one (`components/creators/card-deck.tsx`), where it turns over.
 
 ## Sharing a card
 
-An approved card's owner can share it as a picture, from the share drawer
-on `/creator-card` (`components/creator-card/share-card.tsx`). The drawer
-shows the picture first. On a phone the main button hands the file to the
-share sheet; the picture can always be saved.
+Any approved card can be shared from the Share button on its back, from
+its page, and from the owner's `/creator-card`
+(`components/creator-card/share-card.tsx`). The drawer shows the picture
+first. On a phone the picture button hands the file to the share sheet;
+the picture can always be saved; and the link to the card's page goes to
+the share sheet, or is copied where there is none.
 
 | Shape | Route | Size |
 | --- | --- | --- |
-| Story | `/creator-card/share/story` | 1080 × 1920 (9:16) |
-| Post | `/creator-card/share/post` | 1080 × 1350 (4:5) |
+| Story | `/creators/<card id>/share/story` | 1080 × 1920 (9:16) |
+| Post | `/creators/<card id>/share/post` | 1080 × 1350 (4:5) |
+| Link preview | `/creators/<card id>/share/link` | 1200 × 630, the page's Open Graph image |
 
-The picture is drawn on the server with `next/og` in `lib/card-share.tsx`,
-from the same data the creator's page shows, so it never says more than the
-page. It is `private, max-age=3600`; the page asks for it with a `?v=` that
-changes when the card or its counts do.
+The picture is the card's front, drawn on the server with `next/og` in
+`lib/card-share.tsx` from the same deck the directory shows, so it never
+says more than the card's page. It is public and kept for an hour, as the
+deck is.
 
-Satori, which draws it, has no CSS variables, `color-mix`, grid or em
-letter-spacing, and cannot read WebP. Colours and tracking are worked out
-by hand in that file, and photos are converted with `sharp` before they go
-in. A style value that is `undefined` crashes it, so leave such keys out.
+Satori, which draws it, has no CSS variables, `color-mix`, grid, em
+letter-spacing or serif, and cannot read WebP. Colours and tracking are
+worked out by hand in that file, and photos are converted with `sharp`
+before they go in. A style value that is `undefined` crashes it, so leave
+such keys out. It draws a React fragment as a box of its own, so pass a
+list of children where the layout matters.
 
 ## Review
 
@@ -123,7 +164,7 @@ A team card can be claimed. **A claim is a request, never a transfer.**
 Signing in proves an email address, not that its owner runs the channel,
 so nothing changes hands until an admin approves.
 
-1. **Claim.** "Claim this card" in the directory leads, through sign-in, to
+1. **Claim.** "Claim and complete" on the back of a card leads, through sign-in, to
    a screen that shows the card and takes the claim, with an optional
    note. The claim is stored in `creator_card_claims` with a code made on
    the server (`BC-` and eight characters). The card stays unowned and
@@ -147,16 +188,16 @@ so nothing changes hands until an admin approves.
 Several people may claim one card. A person has one claim waiting at a
 time, and none while they own a card. Nothing is emailed at any step.
 
-## Layout of a card
+## The card on the dashboard and the claim screen
 
-Every card is laid out the same way: the photo as a circle top left, then
-the name, the country and follower total, the links, and the line about
-the creator's work. What a creator adds beyond that (how they create, kinds
-of content, languages) follows under a rule. An approved card carries the
-verification mark on the edge of its photo
+The dashboard's review page, the team's card editor and the claim screen
+show the card's details as a plain framed card
+(`components/creator-card/creator-card.tsx`): the photo, the name, the
+country and follower total, the links, the line about the creator's work,
+and what they make and the languages they publish in. An approved card
+carries the verification mark on the edge of its photo
 (`components/creator-card/verified-mark.tsx`), which says "Verified by
-Buddhist Creators" when pointed at or tapped. In the directory, a card
-nobody owns has "Claim this card" in its top right corner.
+Buddhist Creators" when pointed at or tapped.
 
 ## Where things are
 
@@ -165,13 +206,14 @@ nobody owns has "Claim this card" in its top right corner.
 | Option lists, copy, validation, photo rules | `lib/creator-card.ts` |
 | Reads, writes, status and claim rules | `lib/creator-cards.ts` |
 | The creator's page data | `lib/creator-home.ts` |
-| The card | `components/creator-card/creator-card.tsx` |
-| The collectible card | `components/creator-card/collectible-card.tsx`, `components/creators/podium/` |
+| The creator card, front and back | `components/creator-card/tier-card.tsx`, `card-seal.tsx`; `lib/card-seal.ts` and `lib/card-patterns.ts` (shared with the share picture), `app/card-patterns/[name]/route.ts` |
+| The plain card (dashboard, form, claim) | `components/creator-card/creator-card.tsx` |
 | Photo preparation in the browser | `components/creator-card/photo.ts` |
 | The creator's page | `app/(site)/creator-card/page.tsx`, `card-home.tsx` |
 | The form | `app/(site)/creator-card/edit/`, `card-form.tsx`, `card-fields.tsx` |
 | Claiming | `app/(site)/creator-card/claim-card.tsx` |
-| Sharing | `components/creator-card/share-card.tsx`, `lib/card-share.tsx`, `app/(site)/creator-card/share/[format]/route.ts` |
+| Sharing | `components/creator-card/share-card.tsx`, `lib/card-share.tsx`, `app/(site)/creators/[id]/share/[format]/route.ts` |
+| A card's own page | `app/(site)/creators/[id]/page.tsx` |
 | Review and claims | `app/admin/creator-cards/` |
 | The team's cards | `app/admin/creator-cards/card-editor.tsx`, `editor-actions.ts`, `lib/team-card-photo.ts` |
-| The directory | `app/(site)/creators/`, `components/creators/` |
+| The directory | `app/(site)/creators/`, `components/creators/card-deck.tsx`, `creator-filters.tsx` |

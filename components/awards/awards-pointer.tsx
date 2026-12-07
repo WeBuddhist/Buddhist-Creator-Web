@@ -10,7 +10,7 @@ import medalStill from "@/public/awards/medal-still.webp";
 /* The way to the awards from other pages: the award medal, as a still
    picture (the awards page has it turning), beside the invitation to
    nominate, leading to the awards page. The convention page sets it under the registration card, the
-   homepage under the leaderboard, so a visitor meets it near the top of
+   homepage under the creators, so a visitor meets it near the top of
    both. The caller gives the section its padding and the heading its id
    (two of these never share a page). */
 export function AwardsPointer({ id, className }: { id: string; className?: string }) {
