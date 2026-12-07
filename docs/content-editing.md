@@ -15,7 +15,8 @@ build` catches a missing field.
 | `lib/registration-2027.ts` | Registration form copy, option lists and validation |
 | `lib/awards-2027.ts` | The 2027 awards, their page and the nomination form, including the nominations switch |
 | `lib/team.ts` | The team |
-| `lib/creators.ts` | Creators page and leaderboard copy, and the search and country in the URL |
+| `lib/creators.ts` | Creators page, directory and card copy, and the directory's view in the URL |
+| `lib/creator-tiers.ts` | The tiers (thresholds, names, colours) and the badges |
 | `lib/creator-card.ts` | Creator card form copy, option lists and validation, and the share drawer's copy |
 | `lib/emails/*.ts` | The three decision emails (see below) |
 | `lib/navigation.ts` | Site navigation, name, URL and default description |

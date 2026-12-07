@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
-import { DownloadSimpleIcon, ExportIcon } from "@phosphor-icons/react";
+import { DownloadSimpleIcon, ExportIcon, LinkSimpleIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import {
   Drawer,
@@ -17,20 +17,23 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@/components/ui/drawer";
-import { CARD_PATH, CARD_SHARE } from "@/lib/creator-card";
+import { CARD_SHARE } from "@/lib/creator-card";
+import { creatorHref } from "@/lib/creators";
 import { cn } from "@/lib/utils";
 
-/* Sharing a creator's own card: a picture of it to post, drawn on the
-   server (lib/card-share.tsx), in the shape of a story or of a post.
+/* Sharing a creator card: a picture of it to post, drawn on the server
+   (lib/card-share.tsx), in the shape of a story or of a post, or the link
+   to its page (/creators/<id>), whose preview is the same picture.
 
    It opens in a drawer: a panel from the right on a wide screen, a sheet
    from the foot of the screen on a phone, where the thumb is. The drawer
    shows the picture before anything leaves the page. Where the
    browser can hand a file to the phone's share sheet (Instagram, WhatsApp
-   and the rest are there on a phone), the main button does that; the
+   and the rest are there on a phone), the picture button does that; the
    picture can always be saved, which on a computer is the only way. The
    file is fetched as soon as the drawer opens, so the share sheet opens in
-   the same tap: a browser only lets a page open it straight from a tap. */
+   the same tap: a browser only lets a page open it straight from a tap.
+   The link goes to the share sheet too, or is copied where there is none. */
 
 const FORMATS = [
   { value: "story", label: "Story", ratio: "9:16", box: "aspect-[9/16]" },
@@ -39,8 +42,6 @@ const FORMATS = [
 type Format = (typeof FORMATS)[number]["value"];
 
 const fileName = (format: Format) => `buddhist-creators-card-${format}.png`;
-const pictureUrl = (format: Format, version: string) =>
-  `${CARD_PATH}/share/${format}?v=${encodeURIComponent(version)}`;
 
 /* Wide enough for the panel from the right: 48rem, Tailwind's md. */
 const WIDE = "(min-width: 48rem)";
@@ -62,17 +63,35 @@ function canShareFiles() {
   }
 }
 
-export function ShareCard({ version, className }: { version: string; className?: string }) {
+export function ShareCard({
+  cardId,
+  name,
+  whose,
+  trigger,
+  children,
+  className,
+}: {
+  cardId: string;
+  /** The creator's name, for the share sheet's title and the picture's description. */
+  name: string;
+  /** The creator's own card, or somebody else's. */
+  whose: "own" | "theirs";
+  /** The button that opens it, and what is in it; a pill saying "Share this card" without. */
+  trigger?: ReactElement;
+  children?: ReactNode;
+  className?: string;
+}) {
   const [open, setOpen] = useState(false);
   const [format, setFormat] = useState<Format>("story");
   // The src that has finished loading, so a new shape shows its placeholder.
   const [shown, setShown] = useState<string | null>(null);
-  const url = pictureUrl(format, version);
+  const page = creatorHref(cardId);
+  const url = `${page}/share/${format}`;
   const wide = useWide();
 
   // The same URL the preview loads, so the browser's cache serves it.
   const picture = useQuery({
-    queryKey: ["card-share", format, version],
+    queryKey: ["card-share", cardId, format],
     queryFn: async ({ signal }) => {
       const response = await fetch(url, { signal });
       if (!response.ok) throw new Error(`The picture could not be drawn (${response.status})`);
@@ -83,15 +102,31 @@ export function ShareCard({ version, className }: { version: string; className?:
     retry: 1,
   });
   const shareable = open && canShareFiles();
+  const title = CARD_SHARE.shareTitle(name);
 
-  async function share() {
-    if (!picture.data) return;
+  async function sheet(data: ShareData) {
     try {
-      await navigator.share({ files: [picture.data], title: CARD_SHARE.shareTitle });
+      await navigator.share(data);
+      return true;
     } catch (error) {
       // Closing the share sheet is not a failure.
-      if (error instanceof DOMException && error.name === "AbortError") return;
-      toast(CARD_SHARE.shareFailed);
+      if (error instanceof DOMException && error.name === "AbortError") return true;
+      return false;
+    }
+  }
+
+  async function share() {
+    if (picture.data && !(await sheet({ files: [picture.data], title }))) toast(CARD_SHARE.shareFailed);
+  }
+
+  async function shareLink() {
+    const link = new URL(page, window.location.origin).href;
+    if (typeof navigator.share === "function" && (await sheet({ url: link, title }))) return;
+    try {
+      await navigator.clipboard.writeText(link);
+      toast(CARD_SHARE.copied);
+    } catch {
+      toast(CARD_SHARE.copyFailed);
     }
   }
 
@@ -99,14 +134,18 @@ export function ShareCard({ version, className }: { version: string; className?:
 
   return (
     <Drawer open={open} onOpenChange={setOpen} swipeDirection={wide ? "right" : "down"}>
-      <DrawerTrigger render={<Button size="pill" className={className} />}>
-        <ExportIcon data-icon="inline-start" weight="bold" />
-        {CARD_SHARE.open}
+      <DrawerTrigger render={trigger ?? <Button size="pill" className={className} />}>
+        {children ?? (
+          <>
+            <ExportIcon data-icon="inline-start" weight="bold" />
+            {CARD_SHARE.title[whose]}
+          </>
+        )}
       </DrawerTrigger>
       <DrawerContent data-face="inter" side={wide ? "right" : "bottom"}>
         <DrawerHeader className={wide ? undefined : "pt-2"}>
-          <DrawerTitle className="text-lg">{CARD_SHARE.title}</DrawerTitle>
-          <DrawerDescription>{CARD_SHARE.description}</DrawerDescription>
+          <DrawerTitle className="text-lg">{CARD_SHARE.title[whose]}</DrawerTitle>
+          <DrawerDescription>{CARD_SHARE.description[whose]}</DrawerDescription>
         </DrawerHeader>
         <DrawerBody className="flex flex-col gap-4 px-5 pb-5">
           <RadioGroup
@@ -155,7 +194,7 @@ export function ShareCard({ version, className }: { version: string; className?:
               <img
                 key={url}
                 src={url}
-                alt={CARD_SHARE.alt(current.label.toLowerCase())}
+                alt={CARD_SHARE.alt(name, current.label.toLowerCase())}
                 width={1080}
                 height={format === "story" ? 1920 : 1350}
                 onLoad={() => setShown(url)}
@@ -179,6 +218,10 @@ export function ShareCard({ version, className }: { version: string; className?:
           >
             <DownloadSimpleIcon data-icon="inline-start" weight="bold" />
             {CARD_SHARE.download}
+          </Button>
+          <Button size="pill" variant="outline" onClick={shareLink} className="h-11 flex-1 md:flex-none">
+            <LinkSimpleIcon data-icon="inline-start" weight="bold" />
+            {CARD_SHARE.link}
           </Button>
           {shareable && (
             <Button size="pill" onClick={share} disabled={!picture.data} className="h-11 flex-1 md:flex-none">

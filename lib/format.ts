@@ -58,7 +58,7 @@ export function formatCompact(value: number) {
    figure alone would show two neighbours as level. */
 const SHORT_FROM = 10_000;
 
-export const isShortened = (value: number) => Math.abs(value) >= SHORT_FROM;
+const isShortened = (value: number) => Math.abs(value) >= SHORT_FROM;
 
 export function formatFigure(value: number) {
   return isShortened(value) ? formatCompact(value) : formatCount(value);

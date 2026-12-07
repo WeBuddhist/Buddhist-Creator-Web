@@ -3,83 +3,64 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Children, isValidElement, type ReactElement, type ReactNode } from "react";
-import {
-  FacebookLogoIcon,
-  GlobeSimpleIcon,
-  InstagramLogoIcon,
-  SealCheckIcon,
-  TiktokLogoIcon,
-  XLogoIcon,
-  YoutubeLogoIcon,
-} from "@phosphor-icons/react/dist/ssr";
+import { ArrowDownIcon, ArrowUpIcon, CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react/dist/ssr";
 import type { Icon } from "@phosphor-icons/react";
 import { ImageResponse } from "next/og";
-import { DAMASK_SIZE, DAMASK_TILE } from "@/lib/card-damask";
+import { SOCIAL_ICON } from "@/components/creator-card/social-icons";
+import { CARD_PATTERNS, FACE, SATIN_LINES, SKY_CLOUDS, mix } from "@/lib/card-patterns";
 import { SEAL, SEAL_INK, SEAL_LION, sealSvg } from "@/lib/card-seal";
-import { cardInitials, cardPhotoSrc, creatorTypeLabel, type CardSocial } from "@/lib/creator-card";
-import type { CardHome } from "@/lib/creator-home";
-import { formatCompact, formatCount, formatFigure, isShortened } from "@/lib/format";
+import { cardInitials, cardPhotoSrc } from "@/lib/creator-card";
+import { CREATOR_CARD, type DeckCard } from "@/lib/creators";
+import { TIER_LOOK, badgeLabel, nameSize, rankSize, tierLabel } from "@/lib/creator-tiers";
+import type { HomeNetwork } from "@/lib/creator-home";
+import { formatCompact, formatCount, formatFigure } from "@/lib/format";
 import { forLog } from "@/lib/log-error";
 import { SITE_NAME, SITE_URL } from "@/lib/navigation";
 
-/* The picture a creator shares of their card: the card laid flat on the
-   brand cyan of its back, our name above it and the network it belongs
-   to under it. Two shapes, for the two places a card is posted: a story
-   (9:16) and a post in the feed (4:5, the tallest a feed shows whole).
+/* The picture of a creator card, to post or to show beside its link: the
+   card's front (components/creator-card/tier-card.tsx) laid on the brand
+   cyan, our name with it and the network it belongs to. Three shapes: a
+   story (9:16), a post in the feed (4:5, the tallest a feed shows whole),
+   and the preview beside a shared link (1200 by 630).
 
-   The card is the one on their page (components/creator-card/
-   collectible-card.tsx) drawn again for Satori, at the same measures in
-   rem, so every size below is a number of rem times `u`, the pixels a rem
-   is worth in that shape. Satori has flexbox, absolute positioning and
-   TTF fonts, but no CSS variables, color-mix, grid or em letter-spacing,
-   so the white card's colours (WHITE in components/creators/podium/
-   tiers.ts) and the tracking are worked out by hand.
+   The card is measured as the page measures it, in its own em, a
+   twentieth of its width (`e` below), so the two are drawn alike; its
+   colours are the tier's own (TIER_LOOK), and the shades the page mixes
+   with color-mix are mixed here by hand (mix). Satori has flexbox,
+   absolute positioning and TTF fonts, but no CSS variables, color-mix,
+   clip-path, grid or em letter-spacing, so the crown is a large circle
+   whose lower edge is the arc, and the rest is worked out by hand. It has
+   no serif either: the name is set in Inter's display cut.
 
    A story's top and foot sit under the app's own controls, so in that
    shape what matters stays within the middle 1,420 pixels. */
 
 export const SHARE_FORMATS = {
-  story: { width: 1080, height: 1920, u: 37, label: "Story" },
-  post: { width: 1080, height: 1350, u: 26, label: "Post" },
+  story: { width: 1080, height: 1920, card: 700 },
+  post: { width: 1080, height: 1350, card: 620 },
+  link: { width: 1200, height: 630, card: 380 },
 } as const;
 export type ShareFormat = keyof typeof SHARE_FORMATS;
 
 export const isShareFormat = (value: string): value is ShareFormat => value in SHARE_FORMATS;
 
-// The white card, and the brand around it.
-const INK = "#12222a";
-const CYAN = "#136986";
-const RIM = "#3393b5";
-const SKY = "#c6e3ee"; // `mid`, the sky at the face's head
-const HEAD = "#b9d9e6"; // `deep` 12% into `mid`, the face's top edge
-const PEARL = "#fbfdfe"; // `pale`, the satin the sky clears to
-const FOOT = "#f2f8fb"; // `light` half into `pale`, the face's foot
-const GLOW = "rgba(158, 217, 237, 0.4)"; // the rim's cyan over the face's edge
-const white = (alpha: number) => `rgba(255, 255, 255, ${alpha})`; // "transparent" would fade through black
-/* The sky clearing to pearl, eased at both ends as the card's shader eases
-   it: a straight run from one to the other shows as a band where it stops. */
-const CLEARING = [
-  [SKY, 5.85],
-  ["#cee7f1", 8.04], // 16% of the way
-  ["#e0f0f6", 10.225], // half way
-  ["#f3f9fb", 12.41], // 84%
-  [PEARL, 14.6],
-] as const;
 const GOLDEN = "#e3b94a";
 const CREAM = "#fff6e0";
+const INK = "#12222a";
+const CYAN = "#136986";
+// The status colours of the week's change (--color-status-*-text), as literals.
+const UP = "#2c7041";
+const DOWN = "#b03a30";
 
 const ink = (alpha: number) => `rgba(18, 34, 42, ${alpha})`;
+const white = (alpha: number) => `rgba(255, 255, 255, ${alpha})`; // "transparent" would fade through black
 
-const SOCIAL_ICON: Record<CardSocial, Icon> = {
-  youtube: YoutubeLogoIcon,
-  instagram: InstagramLogoIcon,
-  facebook: FacebookLogoIcon,
-  // Douyin has no icon of its own here; its mark is the same note as TikTok's.
-  douyin: TiktokLogoIcon,
-  tiktok: TiktokLogoIcon,
-  x: XLogoIcon,
-  website: GlobeSimpleIcon,
-};
+/** A colour at `alpha`, for a fade that should not pass through black. */
+function faded(hex: string, alpha: number) {
+  const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
 
 /* The icon library's components, written out as SVG markup. Next keeps
    react-dom/server out of a route, and an icon is a few plain elements
@@ -108,7 +89,7 @@ function markup(node: ReactNode): string {
 }
 
 /** An icon as a picture Satori can place. */
-function iconSrc(Glyph: Icon, color: string, weight: "regular" | "fill" = "regular") {
+function iconSrc(Glyph: Icon, color: string, weight: "regular" | "bold" | "fill" = "regular") {
   const svg = markup(<Glyph size={256} color={color} weight={weight} />);
   return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 }
@@ -116,9 +97,10 @@ function iconSrc(Glyph: Icon, color: string, weight: "regular" | "fill" = "regul
 const svgData = (svg: Buffer) => `data:image/svg+xml;base64,${svg.toString("base64")}`;
 const pngData = (png: Buffer) => `data:image/png;base64,${png.toString("base64")}`;
 
-/* What every picture uses, read once: the fonts, the white lion, the
-   lion again in brand cyan for the seal in the card's corner (Satori
-   cannot tint a picture), and the seal's foil. */
+/* What every picture uses, read once: the fonts; the white lion; the
+   lion in brand cyan for the seal on the photo and in each metal for the
+   one pressed into its satin (Satori cannot tint a picture); the seal's
+   foil; and the card's patterns (lib/card-patterns.ts). */
 const root = process.cwd();
 const assets = (async () => {
   const [interMedium, interDisplaySemiBold, lion] = await Promise.all([
@@ -128,17 +110,26 @@ const assets = (async () => {
   ]);
   const sharp = await loadSharp();
   const { width = 530, height = 490 } = await sharp(lion).metadata();
-  const inked = await sharp({ create: { width, height, channels: 4, background: SEAL_INK } })
-    .composite([{ input: lion, blend: "dest-in" }])
-    .png()
-    .toBuffer();
+  const tinted = async (colour: string) =>
+    pngData(
+      await sharp({ create: { width, height, channels: 4, background: colour } })
+        .composite([{ input: lion, blend: "dest-in" }])
+        .png()
+        .toBuffer(),
+    );
+  const metals = ["gold", "silver", "bronze"] as const;
+  const [lionInked, ...pressed] = await Promise.all([tinted(SEAL_INK), ...metals.map((tier) => tinted(TIER_LOOK[tier].mid))]);
   return {
     interMedium,
     interDisplaySemiBold,
     lion: pngData(lion),
-    lionInked: pngData(inked),
+    lionInked,
+    lionPressed: Object.fromEntries(metals.map((tier, index) => [tier, pressed[index]])) as Record<(typeof metals)[number], string>,
     lionRatio: height / width,
     seal: svgData(Buffer.from(sealSvg())),
+    patterns: Object.fromEntries(
+      Object.entries(CARD_PATTERNS).map(([name, draw]) => [name, svgData(Buffer.from(draw()))]),
+    ) as Record<string, string>,
   };
 })();
 
@@ -187,58 +178,356 @@ async function flagData(code: string | null) {
   }
 }
 
-/** The place, sized by how long it is as printed, as the card does it. */
-function rankRem(text: string) {
-  if (text.length <= 2) return 3.25;
-  if (text.length === 3) return 2.75;
-  if (text.length <= 5) return 2;
-  return 1.625;
+/** A small uppercase line, tracked 0.14em as the site's labels are. */
+const label = (size: number, color: string) =>
+  ({ fontFamily: "Inter Display", fontSize: size, lineHeight: 1.3, letterSpacing: size * 0.14, textTransform: "uppercase", color }) as const;
+
+/** How each tier's seal was stuck on, as the card's own (tier-card.tsx). */
+const SEAL_TURN = { gold: -14, silver: 0, bronze: 12, white: -6 } as const;
+
+type Drawn = { photo: string | null; flag: string | null } & Omit<Awaited<typeof assets>, "interMedium" | "interDisplaySemiBold" | "lion">;
+
+/* The surface under the card's words, as the page draws it (`card-surface`,
+   `card-engraving` and `card-keyline` in app/globals.css): the metal's
+   engraved satin with our lion pressed into it and the crown at the head
+   carrying its pattern, or, on the white card, a sky that clears to pearl
+   with clouds across it; then the keyline and the rim. A list of elements
+   for the card's children, not a component: Satori draws a fragment as a
+   box of its own, and cannot render a component that returns a list. */
+function surface(tier: DeckCard["tier"], width: number, e: number, drawn: Drawn) {
+  const look = TIER_LOOK[tier];
+  const fill = { position: "absolute", left: 0, top: 0, width, height: width * 1.4 } as const;
+  const engraving = (from: number, to: number) => (
+    <div
+      key="engraving"
+      style={{
+        ...fill,
+        backgroundImage: `url('${drawn.patterns[`satin-${tier}`]}')`,
+        backgroundSize: `${SATIN_LINES.width * e}px ${SATIN_LINES.height * e}px`,
+        backgroundRepeat: "repeat",
+        maskImage: `linear-gradient(to bottom, transparent ${from * e}px, black ${to * e}px)`,
+      }}
+    />
+  );
+  const keyline = (
+    <div
+      key="keyline"
+      style={{
+        position: "absolute",
+        left: 0.75 * e,
+        top: 0.75 * e,
+        width: width - 1.5 * e,
+        height: width * 1.4 - 1.5 * e,
+        borderRadius: 0.5 * e,
+        border: `1px solid ${faded(mix(look.deep, 0.55, look.mid), 0.5)}`,
+      }}
+    />
+  );
+  const rim = (
+    <div
+      key="rim"
+      style={{
+        ...fill,
+        borderRadius: 1.25 * e,
+        boxShadow: `inset 0 0 0 ${0.4375 * e}px ${look.rim}, inset 0 0 0 ${0.4375 * e + 1}px ${mix(look.deep, 0.5, look.rim)}${
+          tier === "white" ? `, inset 0 0 ${0.875 * e}px ${0.4375 * e}px rgba(158, 217, 237, 0.4)` : ""
+        }`,
+      }}
+    />
+  );
+  if (tier === "white") {
+    // The sky clearing to pearl, eased at both ends as the page eases it.
+    const sky = [
+      [mix(look.deep, 0.12, look.mid), 0],
+      [look.mid, 5.85],
+      [mix(look.pale, 0.16, look.mid), 8.04],
+      [mix(look.pale, 0.5, look.mid), 10.225],
+      [mix(look.pale, 0.84, look.mid), 12.41],
+      [look.pale, 14.6],
+      [mix(look.light, 0.5, look.pale), 28],
+    ] as const;
+    return [
+      <div
+        key="sky"
+        style={{
+          ...fill,
+          backgroundImage: `radial-gradient(circle ${13 * e}px at 50% ${5.5 * e}px, ${white(0.8)}, ${white(0.62)} 25%, ${white(0.29)} 50%, ${white(0.08)} 75%, ${white(0)}), linear-gradient(to bottom, ${sky.map(([colour, at]) => `${colour} ${at * e}px`).join(", ")})`,
+        }}
+      />,
+      <div
+        key="clouds"
+        style={{
+          ...fill,
+          height: 13.5 * e,
+          backgroundImage: `url('${drawn.patterns.clouds}')`,
+          backgroundSize: `${SKY_CLOUDS.width * e}px ${SKY_CLOUDS.height * e}px`,
+          backgroundPosition: `${width / 2 - (SKY_CLOUDS.width * e) / 2}px ${SKY_CLOUDS.top * e}px`,
+          backgroundRepeat: "repeat",
+          maskImage: `linear-gradient(to bottom, black ${6 * e}px, transparent)`,
+        }}
+      />,
+      engraving(9, 14.6),
+      keyline,
+      rim,
+    ];
+  }
+  // The crown: a circle of 2.6 card-widths' radius whose lower edge passes
+  // 6.3125em down the card's middle, its pattern laid on the card's width.
+  const radius = (FACE.crownRadius / FACE.width) * width;
+  const top = FACE.crownLowest * e - 2 * radius;
+  const left = width / 2 - radius;
+  const lionWidth = 13.2 * e;
+  return [
+    <div
+      key="satin"
+      style={{
+        ...fill,
+        backgroundImage: `linear-gradient(to bottom, ${look.pale} 40%, ${mix(look.light, 0.42, look.pale)})`,
+      }}
+    />,
+    engraving(6.25, 8.5),
+    <img
+      key="lion"
+      alt=""
+      src={drawn.lionPressed[tier]}
+      width={lionWidth}
+      height={lionWidth * drawn.lionRatio}
+      style={{ position: "absolute", left: 3.4 * e, top: 12.06 * e, opacity: 0.13 }}
+    />,
+    <div
+      key="crown"
+      style={{
+        position: "absolute",
+        left,
+        top,
+        width: 2 * radius,
+        height: 2 * radius,
+        display: "flex",
+        overflow: "hidden",
+        borderRadius: radius,
+        backgroundImage: `radial-gradient(circle ${11 * e}px at 50% ${5.5 * e - top}px, ${look.light}, ${faded(look.light, 0)}), linear-gradient(to bottom, ${mix(look.deep, 0.2, look.mid)} ${-top}px, ${look.mid} ${5.5 * e - top}px)`,
+      }}
+    >
+      <img
+        alt=""
+        src={drawn.patterns[`crown-${tier}`]}
+        width={width}
+        height={(FACE.crownDepth / FACE.width) * width}
+        style={{ position: "absolute", left: -left, top: -top }}
+      />
+    </div>,
+    keyline,
+    rim,
+  ];
 }
 
-/** A small uppercase line, tracked 0.14em as the site's labels are. */
-function Label({ u, color, children, size = 0.6875 }: { u: number; color: string; children: ReactNode; size?: number }) {
+/** The card's front, `width` pixels wide. */
+function CardFace({ card, width, drawn }: { card: DeckCard; width: number; drawn: Drawn }) {
+  const look = TIER_LOOK[card.tier];
+  const plain = card.tier === "white";
+  const e = width / 20;
+  const place = card.rank === null ? null : formatCount(card.rank);
+  const counted = card.channels.filter((channel) => channel.followers);
+  const news = [card.promotedFrom && CREATOR_CARD.promoted(tierLabel(card.tier)), card.badges[0] && badgeLabel(card.badges[0])].filter(Boolean);
+  const photoSize = 6.5 * e;
+  const sealSize = SEAL.size * e;
+  const sealLion = (SEAL_LION.width / 100) * sealSize;
+  const moved = card.climbed && card.climbed !== 0 ? card.climbed : null;
+  const gain = card.gain ?? 0;
   return (
     <div
       style={{
+        width,
+        height: width * 1.4,
+        position: "relative",
         display: "flex",
-        fontFamily: "Inter Display",
-        fontWeight: 600,
-        fontSize: size * u,
-        lineHeight: 1.3,
-        letterSpacing: size * u * 0.14,
-        textTransform: "uppercase",
-        color,
+        flexDirection: "column",
+        alignItems: "center",
+        padding: `${1.25 * e}px ${1.25 * e}px ${1.5 * e}px`,
+        borderRadius: 1.25 * e,
+        overflow: "hidden",
+        color: INK,
+        textAlign: "center",
+        boxShadow: "0 40px 80px -20px rgba(4, 30, 40, 0.55)",
       }}
     >
-      {children}
+      {surface(card.tier, width, e, drawn)}
+
+      {/* The head: the tier, the place and its move; the flag; the photo. */}
+      <div style={{ display: "flex", justifyContent: "center", width: "100%", position: "relative", paddingTop: e }}>
+        <div style={{ position: "absolute", top: 0, left: 0.375 * e, display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
+          <div style={label(0.6875 * e, ink(0.75))}>{tierLabel(card.tier)}</div>
+          {place && (
+            <div
+              style={{
+                marginTop: 0.25 * e,
+                fontFamily: "Inter Display",
+                fontSize: rankSize(place) * e,
+                lineHeight: 0.85,
+                letterSpacing: -0.025 * rankSize(place) * e,
+                color: plain ? CYAN : mix(look.deep, 0.65, "#000000"),
+              }}
+            >
+              {place}
+            </div>
+          )}
+          {card.fresh ? (
+            <div style={{ ...label(0.6875 * e, CYAN), marginTop: 0.375 * e }}>New</div>
+          ) : (
+            moved && (
+              <div style={{ display: "flex", alignItems: "center", gap: 0.125 * e, marginTop: 0.375 * e, fontSize: 0.75 * e, color: moved > 0 ? UP : DOWN }}>
+                <img alt="" src={iconSrc(moved > 0 ? CaretUpIcon : CaretDownIcon, moved > 0 ? UP : DOWN, "fill")} width={0.75 * e} height={0.75 * e} />
+                {Math.abs(moved)}
+              </div>
+            )
+          )}
+        </div>
+        {drawn.flag && (
+          <img
+            alt=""
+            src={drawn.flag}
+            width={1.875 * e}
+            height={1.25 * e}
+            style={{ position: "absolute", top: 0.375 * e, right: 0.375 * e, borderRadius: 0.1875 * e, objectFit: "cover", boxShadow: `0 0 0 1px ${ink(0.2)}` }}
+          />
+        )}
+        <div style={{ display: "flex", position: "relative" }}>
+          {drawn.photo ? (
+            <img
+              alt=""
+              src={drawn.photo}
+              width={photoSize}
+              height={photoSize}
+              style={{ borderRadius: photoSize, objectFit: "cover", ...(plain ? { border: `${0.25 * e}px solid ${CYAN}` } : {}) }}
+            />
+          ) : (
+            <div
+              style={{
+                width: photoSize,
+                height: photoSize,
+                borderRadius: photoSize,
+                backgroundColor: "#f1ece2",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontFamily: "Inter Display",
+                fontSize: 2.25 * e,
+                color: CYAN,
+                ...(plain ? { border: `${0.25 * e}px solid ${CYAN}` } : {}),
+              }}
+            >
+              {cardInitials(card.displayName)}
+            </div>
+          )}
+          {/* The seal on the photo's edge: our lion on holographic foil. */}
+          <div
+            style={{
+              position: "absolute",
+              right: SEAL.right * e,
+              bottom: SEAL.bottom * e,
+              width: sealSize,
+              height: sealSize,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              transform: `rotate(${SEAL_TURN[card.tier]}deg)`,
+            }}
+          >
+            <img alt="" src={drawn.seal} width={sealSize} height={sealSize} style={{ position: "absolute", left: 0, top: 0 }} />
+            <img alt="" src={drawn.lionInked} width={sealLion} height={sealLion * drawn.lionRatio} />
+          </div>
+        </div>
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginTop: e, position: "relative" }}>
+        {news.length > 0 && <div style={{ ...label(0.6875 * e, plain ? CYAN : ink(0.8)), marginBottom: 0.375 * e }}>{news.join(" · ")}</div>}
+        <div style={{ fontFamily: "Inter Display", fontSize: nameSize(card.displayName) * e, lineHeight: 1.2, maxWidth: 17.5 * e }}>
+          {card.displayName}
+        </div>
+        {card.country && <div style={{ marginTop: 0.25 * e, fontSize: 0.875 * e, lineHeight: 1.4, color: ink(0.75) }}>{card.country}</div>}
+      </div>
+
+      {card.followers > 0 && (
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginTop: e, position: "relative" }}>
+          <div style={{ fontFamily: "Inter Display", fontSize: 2.375 * e, lineHeight: 1, letterSpacing: -0.025 * 2.375 * e }}>
+            {formatFigure(card.followers)}
+          </div>
+          <div style={{ ...label(0.6875 * e, ink(0.75)), marginTop: 0.5 * e }}>
+            {`${formatCount(card.followers)} ${CREATOR_CARD.followers}`}
+          </div>
+          {gain !== 0 && (
+            <div style={{ display: "flex", alignItems: "center", gap: 0.375 * e, marginTop: 0.375 * e, fontSize: 0.8125 * e }}>
+              <img alt="" src={iconSrc(gain > 0 ? ArrowUpIcon : ArrowDownIcon, gain > 0 ? UP : DOWN, "bold")} width={0.8125 * e} height={0.8125 * e} />
+              <span style={{ color: gain > 0 ? UP : DOWN }}>{formatCount(Math.abs(gain))}</span>
+              <span style={{ color: ink(0.75) }}>since last week</span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {counted.length > 0 && (
+        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 0.375 * e, marginTop: "auto", position: "relative", maxWidth: 16 * e }}>
+          {counted.map(({ place: where, followers }) => (
+            <div
+              key={where}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 0.375 * e,
+                height: 2 * e,
+                padding: `0 ${0.625 * e}px`,
+                borderRadius: e,
+                border: `1px solid ${ink(0.15)}`,
+                backgroundColor: white(0.6),
+                fontSize: 0.8125 * e,
+              }}
+            >
+              <img alt="" src={iconSrc(SOCIAL_ICON[where], INK)} width={1.25 * e} height={1.25 * e} />
+              {formatCompact(followers ?? 0)}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
-export async function cardShareImage(home: CardHome, format: ShareFormat) {
-  const { width, height, u } = SHARE_FORMATS[format];
-  const story = format === "story";
-  const [{ interMedium, interDisplaySemiBold, lion, lionInked, lionRatio, seal }, photo, flag] = await Promise.all([
+export async function cardShareImage(card: DeckCard, format: ShareFormat, network: HomeNetwork | null) {
+  const { width, height, card: cardWidth } = SHARE_FORMATS[format];
+  const [{ interMedium, interDisplaySemiBold, lion, ...kept }, photo, flag] = await Promise.all([
     assets,
-    photoData(home.card.photoUrl),
-    flagData(home.card.countryCode),
+    photoData(card.photoUrl),
+    flagData(card.countryCode),
   ]);
-
-  const { card } = home;
-  const name = card.displayName.trim();
-  const type = creatorTypeLabel(card.creatorType);
-  const tagline = card.tagline?.trim();
-  const place = home.standing ? formatCount(home.standing.rank) : null;
-  const cardWidth = 23 * u;
-  const frame = 0.4375 * u;
-  const photoSize = 6.5 * u;
-  const sealSize = SEAL.size * u;
-  const sealLion = (SEAL_LION.width / 100) * sealSize;
-  const network = home.network;
-
-  // Space outside the card: the brand above, the network below.
+  const link = format === "link";
+  const story = format === "story";
   const brandSize = story ? 44 : 36;
   const lineSize = story ? 36 : 30;
+  const host = new URL(SITE_URL).host;
+
+  const brand = (
+    <div key="brand" style={{ display: "flex", alignItems: "center", gap: brandSize * 0.4 }}>
+      <img alt="" src={lion} width={brandSize * 1.5} height={brandSize * 1.5 * kept.lionRatio} />
+      <div style={{ fontFamily: "Inter Display", fontSize: brandSize, letterSpacing: -0.01 * brandSize }}>{SITE_NAME}</div>
+    </div>
+  );
+  /* The network the card belongs to, in two lines broken where the sense breaks. */
+  const reach = network && (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: link ? "flex-start" : "center", fontSize: lineSize, lineHeight: 1.35, color: CREAM }}>
+      <div>{`One of ${formatCount(network.creators)} Buddhist creators`}</div>
+      <div style={{ display: "flex" }}>
+        reaching&nbsp;
+        <span style={{ color: GOLDEN, fontFamily: "Inter Display" }}>{formatCompact(network.followers)}</span>
+        &nbsp;people together
+      </div>
+    </div>
+  );
+  const address = (
+    <div style={{ fontSize: lineSize * 0.75, letterSpacing: lineSize * 0.75 * 0.06, color: "rgba(255, 255, 255, 0.75)" }}>{host}</div>
+  );
+  const face = (
+    <CardFace key="card" card={card} width={cardWidth} drawn={{ ...kept, photo, flag }} />
+  );
 
   return new ImageResponse(
     (
@@ -247,9 +536,10 @@ export async function cardShareImage(home: CardHome, format: ShareFormat) {
           width: "100%",
           height: "100%",
           display: "flex",
-          flexDirection: "column",
+          flexDirection: link ? "row" : "column",
           alignItems: "center",
           justifyContent: "center",
+          gap: link ? 64 : story ? 72 : 44,
           backgroundColor: "#0d5973",
           backgroundImage: "radial-gradient(ellipse 75% 60% at 50% 48%, #1b7b9a, #0d5973)",
           color: "white",
@@ -257,302 +547,33 @@ export async function cardShareImage(home: CardHome, format: ShareFormat) {
           fontWeight: 500,
         }}
       >
-        {/* Our name, with the lion. */}
-        <div style={{ display: "flex", alignItems: "center", gap: brandSize * 0.4 }}>
-          <img alt="" src={lion} width={brandSize * 1.5} height={brandSize * 1.5 * lionRatio} />
-          <div
-            style={{
-              fontFamily: "Inter Display",
-              fontWeight: 600,
-              fontSize: brandSize,
-              letterSpacing: -0.01 * brandSize,
-            }}
-          >
-            {SITE_NAME}
-          </div>
-        </div>
-
-        {/* The card. */}
-        <div
-          style={{
-            marginTop: story ? 72 : 44,
-            width: cardWidth,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            position: "relative",
-            borderRadius: 1.25 * u,
-            border: `${frame}px solid ${RIM}`,
-            backgroundColor: PEARL,
-            // A light behind the photo, over a sky that clears to pearl.
-            backgroundImage: `radial-gradient(circle ${13 * u}px at 50% ${5.5 * u - frame}px, ${white(0.8)}, ${white(0.62)} 25%, ${white(0.29)} 50%, ${white(0.08)} 75%, ${white(0)}), linear-gradient(to bottom, ${HEAD}, ${CLEARING.map(([colour, rem]) => `${colour} ${rem * u}px`).join(", ")}, ${FOOT})`,
-            padding: `${1.25 * u - frame}px ${1.25 * u - frame}px ${2.25 * u - frame}px`,
-            color: INK,
-            textAlign: "center",
-            overflow: "hidden",
-            boxShadow: "0 40px 80px -20px rgba(4, 30, 40, 0.55)",
-          }}
-        >
-          {/* The clouds across the sky, thinning out as it clears. */}
-          <div
-            style={{
-              position: "absolute",
-              left: 0,
-              right: 0,
-              top: 0,
-              height: 13.5 * u - frame,
-              backgroundImage: `url('${DAMASK_TILE}')`,
-              backgroundSize: `${DAMASK_SIZE.width * u}px ${DAMASK_SIZE.height * u}px`,
-              backgroundPosition: `${cardWidth / 2 - frame - (DAMASK_SIZE.width * u) / 2}px ${DAMASK_SIZE.top * u - frame}px`,
-              backgroundRepeat: "repeat",
-              maskImage: `linear-gradient(to bottom, black ${6 * u - frame}px, transparent)`,
-            }}
-          />
-          {/* The rim's cyan, glowing a little way in over the face's edge. */}
-          <div
-            style={{
-              position: "absolute",
-              left: 0,
-              right: 0,
-              top: 0,
-              bottom: 0,
-              borderRadius: 1.25 * u - frame,
-              boxShadow: `inset 0 0 ${0.875 * u}px ${GLOW}`,
-            }}
-          />
-          {/* The seal in the bottom corner: our lion on holographic foil. */}
-          <div
-            style={{
-              position: "absolute",
-              right: SEAL.inset * u - frame,
-              bottom: SEAL.inset * u - frame,
-              width: sealSize,
-              height: sealSize,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <img alt="" src={seal} width={sealSize} height={sealSize} style={{ position: "absolute", left: 0, top: 0 }} />
-            <img alt="" src={lionInked} width={sealLion} height={sealLion * lionRatio} />
-          </div>
-
-          {/* The head: the place, the photo and the flag. */}
-          <div style={{ display: "flex", justifyContent: "center", width: "100%", position: "relative", paddingTop: u }}>
-            {place && (
-              <div style={{ position: "absolute", top: 0, left: 0.375 * u, display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
-                <Label u={u} color={ink(0.75)}>
-                  Rank
-                </Label>
-                <div
-                  style={{
-                    marginTop: 0.25 * u,
-                    fontFamily: "Inter Display",
-                    fontWeight: 600,
-                    fontSize: rankRem(place) * u,
-                    lineHeight: 0.85,
-                    letterSpacing: -0.025 * rankRem(place) * u,
-                    color: CYAN,
-                  }}
-                >
-                  {place}
+        {/* Children as a list, not a fragment: Satori draws a fragment as
+            a box of its own, which would take the flex direction away. */}
+        {link
+          ? [
+              face,
+              <div key="words" style={{ display: "flex", flexDirection: "column", gap: 28, maxWidth: 560 }}>
+                {brand}
+                <div style={{ fontFamily: "Inter Display", fontSize: 64, lineHeight: 1.08, letterSpacing: -0.64 }}>
+                  {card.displayName}
                 </div>
-              </div>
-            )}
-            {flag && (
-              <img
-                alt=""
-                src={flag}
-                width={1.875 * u}
-                height={1.25 * u}
-                style={{
-                  position: "absolute",
-                  top: 0.375 * u,
-                  right: 0.375 * u,
-                  borderRadius: 0.1875 * u,
-                  objectFit: "cover",
-                  boxShadow: `0 0 0 ${Math.max(1, 0.0625 * u)}px rgba(18, 34, 42, 0.2)`,
-                }}
-              />
-            )}
-            <div style={{ display: "flex", position: "relative" }}>
-              {photo ? (
-                <img
-                  alt=""
-                  src={photo}
-                  width={photoSize}
-                  height={photoSize}
-                  style={{ borderRadius: photoSize, border: `${0.25 * u}px solid ${CYAN}`, objectFit: "cover" }}
-                />
-              ) : (
-                <div
-                  style={{
-                    width: photoSize,
-                    height: photoSize,
-                    borderRadius: photoSize,
-                    border: `${0.25 * u}px solid ${CYAN}`,
-                    backgroundColor: "#f1ece2",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontFamily: "Inter Display",
-                    fontWeight: 600,
-                    fontSize: 2.25 * u,
-                    color: CYAN,
-                  }}
-                >
-                  {cardInitials(name)}
+                <div style={{ fontSize: 30, color: CREAM }}>
+                  {`${tierLabel(card.tier)} card · ${formatFigure(card.followers)} ${CREATOR_CARD.followers.toLowerCase()}`}
                 </div>
-              )}
-              {home.status === "approved" && (
-                <div style={{ position: "absolute", right: 0.125 * u, bottom: 0.125 * u, display: "flex", width: 1.75 * u, height: 1.75 * u }}>
-                  <div
-                    style={{
-                      position: "absolute",
-                      left: 0.47 * u,
-                      top: 0.47 * u,
-                      width: 0.81 * u,
-                      height: 0.81 * u,
-                      borderRadius: u,
-                      backgroundColor: "white",
-                    }}
-                  />
-                  <img alt="" src={iconSrc(SealCheckIcon, CYAN, "fill")} width={1.75 * u} height={1.75 * u} />
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Who they are. */}
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginTop: 1.25 * u, position: "relative" }}>
-            {type && (
-              <Label u={u} color={CYAN}>
-                {type}
-              </Label>
-            )}
-            <div
-              style={{
-                marginTop: type ? 0.375 * u : 0,
-                fontFamily: "Inter Display",
-                fontWeight: 600,
-                fontSize: 1.5 * u,
-                lineHeight: 1.2,
-                letterSpacing: -0.02 * 1.5 * u,
-                maxWidth: 20 * u,
-              }}
-            >
-              {name}
-            </div>
-            {card.country && (
-              <div style={{ marginTop: 0.25 * u, fontSize: 0.875 * u, lineHeight: 1.4, color: ink(0.75) }}>{card.country}</div>
-            )}
-            {tagline && (
-              <div style={{ marginTop: 0.75 * u, maxWidth: 19 * u, fontSize: 0.9375 * u, lineHeight: 1.5, color: ink(0.85) }}>
-                {tagline}
-              </div>
-            )}
-          </div>
-
-          {/* The figure. */}
-          {home.followers > 0 && (
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginTop: 1.5 * u, position: "relative" }}>
+                {address}
+              </div>,
+            ]
+          : [
+              brand,
+              face,
               <div
-                style={{
-                  fontFamily: "Inter Display",
-                  fontWeight: 600,
-                  fontSize: 2.75 * u,
-                  lineHeight: 1,
-                  letterSpacing: -0.025 * 2.75 * u,
-                }}
+                key="reach"
+                style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: lineSize * 0.6, maxWidth: story ? 820 : 900 }}
               >
-                {formatFigure(home.followers)}
-              </div>
-              {/* The whole count, wherever the figure above is a short one. */}
-              <div style={{ display: "flex", marginTop: 0.5 * u }}>
-                <Label u={u} color={ink(0.75)}>
-                  {isShortened(home.followers) ? `${formatCount(home.followers)} Followers` : "Followers"}
-                </Label>
-              </div>
-            </div>
-          )}
-
-          {/* Where they publish. */}
-          {home.channels.length > 0 && (
-            <div
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                justifyContent: "center",
-                gap: 0.375 * u,
-                marginTop: 1.5 * u,
-                position: "relative",
-                // Clear of the seal, and by as much on the other side.
-                maxWidth: 14.5 * u,
-              }}
-            >
-              {home.channels.map((channel) => {
-                const figure = channel.followers ? formatCompact(channel.followers) : null;
-                return (
-                  <div
-                    key={channel.place}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 0.375 * u,
-                      height: 2 * u,
-                      // Satori reads every key it is given, an undefined one included.
-                      ...(figure ? { padding: `0 ${0.625 * u}px` } : { width: 2 * u }),
-                      justifyContent: "center",
-                      borderRadius: u,
-                      border: `${Math.max(1, 0.0625 * u)}px solid ${ink(0.15)}`,
-                      backgroundColor: "rgba(255, 255, 255, 0.7)",
-                      fontSize: 0.8125 * u,
-                    }}
-                  >
-                    <img alt="" src={iconSrc(SOCIAL_ICON[channel.place], INK)} width={u} height={u} />
-                    {figure}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* The network the card belongs to. */}
-        <div
-          style={{
-            marginTop: story ? 72 : 44,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            maxWidth: story ? 820 : 900,
-            textAlign: "center",
-          }}
-        >
-          {/* Two lines, broken where the sense breaks. */}
-          {network && (
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", fontSize: lineSize, lineHeight: 1.35, color: CREAM }}>
-              <div>{`One of ${formatCount(network.creators)} Buddhist creators`}</div>
-              <div style={{ display: "flex" }}>
-                reaching&nbsp;
-                <span style={{ color: GOLDEN, fontFamily: "Inter Display", fontWeight: 600 }}>
-                  {formatCompact(network.followers)}
-                </span>
-                &nbsp;people together
-              </div>
-            </div>
-          )}
-          <div
-            style={{
-              marginTop: network ? lineSize * 0.6 : 0,
-              fontSize: lineSize * 0.75,
-              letterSpacing: lineSize * 0.75 * 0.06,
-              color: "rgba(255, 255, 255, 0.75)",
-            }}
-          >
-            {new URL(SITE_URL).host}
-          </div>
-        </div>
+                {reach}
+                {address}
+              </div>,
+            ]}
       </div>
     ),
     {

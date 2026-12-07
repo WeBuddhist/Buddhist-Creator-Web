@@ -16,7 +16,7 @@ what you are doing.
 | --- | --- |
 | Convention registration, the admin dashboard, decision emails, suggestions | [Registration and the admin dashboard](features/registration-and-admin.md) |
 | Creator cards: making, reviewing, claiming, the team's own cards, sharing | [Creator cards](features/creator-cards.md) |
-| Follower counts, the leaderboard, the mission's progress bar | [Follower counts and the leaderboard](features/followers-and-leaderboard.md) |
+| Follower counts, card tiers and badges, the directory's orders, the mission's progress bar | [Follower counts, tiers and badges](features/followers-tiers-and-badges.md) |
 | The 2027 awards and their nominations | [Awards 2027](features/awards-2027.md) |
 
 ## Decisions and records

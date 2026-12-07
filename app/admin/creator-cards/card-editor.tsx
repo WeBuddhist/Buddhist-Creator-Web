@@ -469,7 +469,7 @@ function RemoveCard({ cardId, name }: { cardId: string; name: string }) {
   return (
     <Section id="editor-remove-title" title="Remove this creator">
       <p className="text-sm leading-[1.6] text-muted-foreground">
-        Takes the card off the creators list and the leaderboard for good.
+        Takes the card out of the creators directory for good.
       </p>
       <Button
         type="button"

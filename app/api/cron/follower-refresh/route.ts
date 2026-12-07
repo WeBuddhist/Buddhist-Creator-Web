@@ -1,5 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import { revalidateTag } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
+import { DECK_TAG } from "@/lib/creator-deck";
 import { refreshDueAccounts } from "@/lib/follower-refresh";
 
 /* The daily call that reads follower counts (lib/follower-refresh.ts). It
@@ -60,6 +62,8 @@ export async function POST(request: NextRequest) {
 
   const result = await refreshDueAccounts({ budgetMs: BUDGET_MS, rereadBefore });
   if (!result) return NextResponse.json({ error: "ALREADY_RUNNING" }, { status: 409 });
+  // New counts move the cards' tiers and badges: the next visit deals them again.
+  revalidateTag(DECK_TAG, "max");
   // A service that stopped (no credits, no quota, a refused key) needs a
   // person; answering with a failure is what makes the workflow say so.
   return NextResponse.json(result, { status: result.stopped.length > 0 ? 503 : 200 });

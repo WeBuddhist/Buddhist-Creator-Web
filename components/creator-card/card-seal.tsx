@@ -3,22 +3,16 @@ import { SEAL_INK, SEAL_LION, SEAL_OUTLINE, SEAL_RAYS, SEAL_SILVER, SEAL_SPECTRU
 import { cn } from "@/lib/utils";
 import logoMark from "@/assets/logo-mark-white.png";
 
-/* The seal in the bottom corner of a card: a creator's own, and the
-   leaderboard's first three. Our lion on a small sticker of holographic
-   foil, scalloped at its edge, as the mark on a thing that is the real
-   one is. It is decoration: the verified mark on a creator's photo is
-   what says our team has checked a card. Its size and place are the
-   caller's (`className`), and so is how it was stuck on: `turn` is how
-   far it is turned from straight, in degrees, clockwise.
+/* The seal on the edge of a creator card's photo: our lion on a small
+   sticker of holographic foil, scalloped at its edge, as the mark on a
+   thing that is the real one is. Its size and place are the caller's
+   (`className`), and so is how it was stuck on: `turn` is how far it is
+   turned from straight, in degrees, clockwise.
 
-   At rest the foil is silver with a breath of colour. As the card leans
-   to the pointer the colours come up and run across it, the cut lines
+   At rest the foil is silver with a breath of colour. With the pointer
+   over the card the colours come up and run across it, the cut lines
    turn a little and a glint crosses the other way, as a foil sticker does
-   in the hand. The stage says how the card leans, in three custom
-   properties on this element (--tilt-x, --tilt-y, --shine; see pose in
-   components/creators/podium/store.ts), and the rules that read them are
-   in app/globals.css (`card-seal`). Where the stage does not turn the
-   card, the pointer being over the card brings the colours up instead.
+   in the hand (`card-seal` in app/globals.css).
 
    The shapes are lib/card-seal.ts's, which the share picture draws too. */
 export function CardSeal({ className, turn = 0 }: { className?: string; turn?: number }) {
@@ -26,7 +20,7 @@ export function CardSeal({ className, turn = 0 }: { className?: string; turn?: n
   return (
     <div
       aria-hidden
-      data-podium-seal
+      data-card-seal
       className={cn("card-seal pointer-events-none absolute", className)}
       style={turn ? { rotate: `${turn}deg` } : undefined}
     >

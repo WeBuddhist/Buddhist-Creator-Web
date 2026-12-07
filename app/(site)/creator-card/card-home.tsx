@@ -5,19 +5,14 @@ import {
   ArrowRightIcon,
   CheckCircleIcon,
   ClockIcon,
-  FacebookLogoIcon,
-  GlobeSimpleIcon,
-  InstagramLogoIcon,
   PencilSimpleIcon,
-  TiktokLogoIcon,
   WarningCircleIcon,
-  XLogoIcon,
-  YoutubeLogoIcon,
 } from "@phosphor-icons/react/dist/ssr";
 import type { Icon } from "@phosphor-icons/react";
 import { SectionHeading, framedCard, framedCardInner, label } from "@/components/convention/section-heading";
-import { CollectibleCard, cardControl } from "@/components/creator-card/collectible-card";
 import { ShareCard } from "@/components/creator-card/share-card";
+import { SOCIAL_ICON } from "@/components/creator-card/social-icons";
+import { TierCard } from "@/components/creator-card/tier-card";
 import { Change, RankMove } from "@/components/creators/movement";
 import { Button } from "@/components/ui/button";
 import {
@@ -30,10 +25,9 @@ import {
   CARD_READING,
   cardLabels,
   creatorTypeLabel,
-  type CardSocial,
 } from "@/lib/creator-card";
 import { nextBand, type CardHome, type HomeChannel, type HomeNetwork } from "@/lib/creator-home";
-import { CREATORS_LEADERBOARD, CREATORS_PATH } from "@/lib/creators";
+import { creatorsHref, type DeckCard } from "@/lib/creators";
 import type { CreatorCardStatus } from "@/lib/db/schema";
 import { formatCompact, formatCount, formatDate, plural } from "@/lib/format";
 import { MISSION_GOAL, MISSION_YEAR } from "@/lib/mission";
@@ -42,9 +36,9 @@ import { cn } from "@/lib/utils";
 /* The creator's own page, drawn from what lib/creator-home.ts hands over.
 
    A creator comes here to see themself, so the page opens on where they
-   stand: their place on the leaderboard as the title, what the week did
-   to it, and beside it their card, the white one of the leaderboard's
-   collectible cards. Under the title is their part in the mission: their
+   stand: their place among the most followed creators as the title, what
+   the week did to it, and beside it their card, the one the directory
+   shows (components/creator-card/tier-card.tsx). Under the title is their part in the mission: their
    followers inside everybody the network reaches, on the way to the two
    hundred million. Then each channel with its own figure and place, and
    how the creators are spread by audience, with the creator's own band
@@ -55,18 +49,8 @@ import { cn } from "@/lib/utils";
    a place are left out. The form is not here. It has its own page
    (./edit), which the buttons here lead to. */
 
-const SOCIAL_ICON: Record<CardSocial, Icon> = {
-  youtube: YoutubeLogoIcon,
-  instagram: InstagramLogoIcon,
-  facebook: FacebookLogoIcon,
-  // Douyin has no icon of its own here; its mark is the same note as TikTok's.
-  douyin: TiktokLogoIcon,
-  tiktok: TiktokLogoIcon,
-  x: XLogoIcon,
-  website: GlobeSimpleIcon,
-};
-
-const LEADERBOARD_HREF = `${CREATORS_PATH}#leaderboard-title`;
+/** The directory in the plain ranking, where the creator's place is counted. */
+const RANKING_HREF = creatorsHref({ sort: "followed" });
 
 const column = "mx-auto w-full max-w-6xl px-5 sm:px-6";
 const strong = "font-medium text-foreground";
@@ -166,27 +150,7 @@ export function CardHomeView({ home, notice }: { home: CardHome; notice?: ReactN
           )
         }
         status={<StatusLine status={status} />}
-        card={
-          <CollectibleCard
-            card={home.card}
-            rank={ranked ? standing.rank : null}
-            move={ranked ? standing : null}
-            followers={home.followers}
-            gain={home.gain}
-            verified={status === "approved"}
-            channels={home.channels}
-            controls={
-              // Where the actions beside the title do not already hold it.
-              status === "approved" &&
-              (ranked || counted) && (
-                <Link href={CARD_EDIT_PATH} className={cardControl}>
-                  <PencilSimpleIcon aria-hidden weight="bold" className="size-4" />
-                  {CARD_HOME.card.edit}
-                </Link>
-              )
-            }
-          />
-        }
+        card={<TierCard card={home.view} own />}
         mission={home.network && <MissionShare network={home.network} own={ranked ? home.followers : 0} state={status} />}
       >
         {notice}
@@ -206,8 +170,8 @@ export function CardHomeView({ home, notice }: { home: CardHome; notice?: ReactN
             </p>
             <Figures home={home} />
             <Actions>
-              <ShareCard version={home.shareVersion} />
-              <Button size="pill" variant="outline" nativeButton={false} render={<Link href={LEADERBOARD_HREF} />}>
+              <ShareCard cardId={home.view.id} name={home.view.displayName} whose="own" />
+              <Button size="pill" variant="outline" nativeButton={false} render={<Link href={RANKING_HREF} />}>
                 {standing.rank > 1 ? CARD_HOME.board : CARD_HOME.boardFirst}
                 <ArrowRightIcon data-icon="inline-end" weight="bold" />
               </Button>
@@ -216,15 +180,13 @@ export function CardHomeView({ home, notice }: { home: CardHome; notice?: ReactN
         ) : status === "approved" ? (
           <>
             <p className={lede}>
-              {counted
-                ? CREATORS_LEADERBOARD.yours.approved.uncounted
-                : CREATORS_LEADERBOARD.yours.approved.unlinked}
+              {counted ? CARD_HOME.approved.uncounted : CARD_HOME.approved.unlinked}
             </p>
             <Actions>
               {counted ? (
                 <>
-                  <ShareCard version={home.shareVersion} />
-                  <Button size="pill" variant="outline" nativeButton={false} render={<Link href={LEADERBOARD_HREF} />}>
+                  <ShareCard cardId={home.view.id} name={home.view.displayName} whose="own" />
+                  <Button size="pill" variant="outline" nativeButton={false} render={<Link href={RANKING_HREF} />}>
                     {CARD_HOME.boardFirst}
                   </Button>
                 </>
@@ -305,7 +267,7 @@ function StatusLine({ status }: { status: CreatorCardStatus }) {
 /** What the week did to the creator's place, as a sentence. */
 function Moved({ standing }: { standing: NonNullable<CardHome["standing"]> }) {
   const since = "since last week’s reading";
-  if (standing.fresh) return <>This is your first week on the leaderboard.</>;
+  if (standing.fresh) return <>This is your first week among the counted creators.</>;
   if (standing.climbed === null) return <>Your place is counted across all your channels together.</>;
   if (standing.climbed === 0) return <>You have held your place {since}.</>;
   const places = Math.abs(standing.climbed);
@@ -677,7 +639,7 @@ function ChannelRow({ channel, status, first }: { channel: HomeChannel; status: 
           </p>
           {(!!channel.gain || channel.standing) && (
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 md:justify-end">
-              {!!channel.gain && <Change gain={channel.gain} since="always" />}
+              {!!channel.gain && <Change gain={channel.gain} className="text-sm leading-[1.3]" />}
               {channel.standing && (
                 <p className="text-sm leading-[1.3] text-muted-foreground tabular-nums">
                   <span className="sr-only">Rank </span>#{formatCount(channel.standing.rank)} of{" "}
@@ -705,7 +667,7 @@ function shareText(count: number, creators: number) {
   return `${Math.round(share)}%`;
 }
 
-/* How the creators on the leaderboard are spread by audience, with the
+/* How the counted creators are spread by audience, with the
    creator's own band marked: its row is a white card with the "You" tag,
    so the mark is a shape and a word and not only a colour. A bar's length
    is its band's share of the creators; the figure beside it says the same,
@@ -754,7 +716,7 @@ function Bands({ home, bands }: { home: CardHome; bands: NonNullable<CardHome["b
                   {band.label}
                   {mine && (
                     <span className="ms-2 inline-block rounded-full bg-brand-cyan px-1.5 py-0.5 align-middle text-[0.6875rem] leading-[1.3] font-semibold tracking-[0.08em] whitespace-nowrap text-white uppercase">
-                      {CREATORS_LEADERBOARD.yours.you}
+                      {CARD_HOME.bands.you}
                     </span>
                   )}
                 </p>
@@ -790,7 +752,29 @@ function Bands({ home, bands }: { home: CardHome; bands: NonNullable<CardHome["b
 /* The same opening for a person who has no card: what a card is and what
    it brings, the one button that leads to the form, and a sample of the
    card with their own name and picture on it, which is what the form will
-   fill in. */
+   fill in. It is the white card every creator starts on. */
+function sampleCard(name: string | null, picture: string | null): DeckCard {
+  return {
+    id: "sample",
+    displayName: name ?? CARD_HOME.card.sampleName,
+    country: null,
+    countryCode: null,
+    photoUrl: picture,
+    tagline: null,
+    followers: 0,
+    gain: null,
+    rank: null,
+    climbed: null,
+    fresh: false,
+    tier: "white",
+    promotedFrom: null,
+    badges: [],
+    channels: [],
+    claimed: true,
+    verified: false,
+  };
+}
+
 export function NoCardView({
   name,
   picture,
@@ -808,23 +792,7 @@ export function NoCardView({
       card={
         <>
           <p className={cn(label, "mb-4 text-muted-foreground")}>{CARD_HOME.card.sample}</p>
-          <CollectibleCard
-            sample
-            card={{
-              displayName: name ?? "",
-              country: null,
-              countryCode: null,
-              photoUrl: picture,
-              creatorType: null,
-              tagline: null,
-            }}
-            rank={null}
-            move={null}
-            followers={0}
-            gain={null}
-            verified={false}
-            channels={[]}
-          />
+          <TierCard card={sampleCard(name, picture)} own />
         </>
       }
       mission={network && <MissionShare network={network} own={0} state="none" />}
@@ -836,7 +804,7 @@ export function NoCardView({
           {CARD_HOME.create}
           <ArrowRightIcon data-icon="inline-end" weight="bold" />
         </Button>
-        <Button size="pill" variant="outline" nativeButton={false} render={<Link href={LEADERBOARD_HREF} />}>
+        <Button size="pill" variant="outline" nativeButton={false} render={<Link href={RANKING_HREF} />}>
           {CARD_HOME.boardFirst}
         </Button>
       </Actions>

@@ -1,24 +1,23 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr";
-import { CreatorCard } from "@/components/creator-card/creator-card";
+import { ArrowRightIcon, CaretDownIcon } from "@phosphor-icons/react/dist/ssr";
+import { CardDeck } from "@/components/creators/card-deck";
 import { CreatorFilters } from "@/components/creators/creator-filters";
-import { LeaderboardSection } from "@/components/creators/leaderboard-section";
 import { PageIntro } from "@/components/page-intro";
-import { Pagination } from "@/components/pagination";
 import { Button } from "@/components/ui/button";
 import { CARD_EDIT_PATH } from "@/lib/creator-card";
-import { listPublicCards } from "@/lib/creator-cards";
-import { cardPhotoUrl } from "@/lib/creator-leaderboard";
+import { directory, viewerCardId } from "@/lib/creator-deck";
 import {
+  ALL_CREATORS,
   CREATORS_DIRECTORY,
   CREATORS_PAGE,
   DIRECTORY_ID,
-  claimHref,
+  DIRECTORY_MORE,
   creatorsHref,
   creatorsView,
+  isNarrowed,
+  type CreatorsView,
 } from "@/lib/creators";
 import crowdSelfie from "@/public/photos/crowd-selfie.webp";
 
@@ -27,13 +26,13 @@ export const metadata: Metadata = {
   description: CREATORS_PAGE.description,
 };
 
-/* The creators page: the leaderboard, then the directory, which is every
-   approved creator card, the most followed first, thirty to a page. The
-   intro and the headings are static and prerender. The leaderboard is
-   read from the database on each visit, and the cards depend on the URL's
-   search, country and page, so both stream in behind their boundaries.
+/* The creators page: every approved creator card, dealt "This week" first
+   (lib/creator-deck.ts), searchable and filtered by tier, channel and
+   country, twenty at a time with more on request. The intro and the
+   headings are static and prerender; the cards depend on the URL, so they
+   stream in behind their boundary.
 
-   A card the team made and nobody owns yet carries a way to claim it. */
+   A card nobody owns yet carries a way to claim it, on its back. */
 export default function CreatorsPage(props: PageProps<"/creators">) {
   return (
     <main className="flex flex-1 flex-col">
@@ -48,8 +47,6 @@ export default function CreatorsPage(props: PageProps<"/creators">) {
           position: "50% 45%",
         }}
       />
-
-      <LeaderboardSection size="h3" className="pt-20 lg:pt-28" />
 
       <section id={DIRECTORY_ID} aria-labelledby="directory-title" className="bg-background">
         <div className="mx-auto w-full max-w-6xl px-5 pt-20 pb-24 sm:px-6 lg:pt-28 lg:pb-32">
@@ -77,82 +74,66 @@ export default function CreatorsPage(props: PageProps<"/creators">) {
 }
 
 async function Directory({ searchParams }: { searchParams: PageProps<"/creators">["searchParams"] }) {
-  const params = await searchParams;
-  const view = creatorsView(params);
-  const asked = Array.isArray(params.page) ? params.page[0] : params.page;
-  const page = Math.max(1, Math.floor(Number(asked)) || 1);
-
-  const list = await listPublicCards(view, page);
-  const pages = Math.max(1, Math.ceil(list.matching / list.pageSize));
-  // A page past the end (a stale link, or a list that has shrunk) lands
-  // on the last real page rather than an empty one.
-  if (page > pages) redirect(creatorsHref(view, pages, false));
-
-  const cards = await Promise.all(list.rows.map(async (row) => ({ row, photo: await cardPhotoUrl(row) })));
+  const view = creatorsView(await searchParams);
+  const [list, ownId] = await Promise.all([directory(view), viewerCardId()]);
 
   return (
     <CreatorFilters view={view} total={list.total} matching={list.matching} countries={list.countries}>
-      {cards.length > 0 ? (
-        <ul className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
-          {cards.map(({ row, photo }) => (
-            <li key={row.id} className="flex min-w-0">
-              <CreatorCard
-                className="min-w-0 flex-1"
-                card={{ ...row, photoUrl: photo }}
-                // Only approved cards are listed, so each wears the mark.
-                verified
-                action={
-                  row.unclaimed && (
-                    <Link
-                      href={claimHref(row.id)}
-                      // Behind a sign-in: nothing to fetch ahead for a visitor.
-                      prefetch={false}
-                      rel="nofollow"
-                      className="group flex shrink-0 flex-col items-end rounded-xl border border-border px-2.5 py-1.5 text-xs leading-[1.35] transition-[border-color] duration-150 ease-hover hover:border-brand-cyan focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                    >
-                      <span className="text-muted-foreground">{CREATORS_DIRECTORY.claim.ask}</span>
-                      <span className="font-semibold text-brand-cyan">
-                        {CREATORS_DIRECTORY.claim.action}
-                        <span className="sr-only"> the card for {row.displayName}</span>
-                      </span>
-                    </Link>
-                  )
-                }
-              />
-            </li>
-          ))}
-        </ul>
+      {list.cards.length > 0 ? (
+        <>
+          <p className="mb-4 text-sm text-muted-foreground">{CREATORS_DIRECTORY.hint}</p>
+          <CardDeck
+            cards={list.cards}
+            ownId={ownId}
+            // The day's spotlight leads "This week", set large, while nothing is filtered out.
+            featured={view.sort === ALL_CREATORS.sort && !isNarrowed(view) && list.cards[0].badges[0] === "spotlight"}
+          />
+          {list.matching > view.count && <More view={view} />}
+        </>
       ) : (
         <div className="mt-4 rounded-2xl bg-paper-deep px-6 py-10 text-center sm:py-14">
           <p className="font-display text-2xl leading-[1.2] text-foreground">
-            {list.total === 0 ? "No creators here yet" : "No creator matches that search"}
+            {list.total === 0 ? CREATORS_DIRECTORY.empty.title : CREATORS_DIRECTORY.none.title}
           </p>
           <p className="mx-auto mt-2 max-w-[44ch] text-pretty text-base leading-[1.6] text-muted-foreground">
-            {list.total === 0
-              ? "Creator cards appear here once our team has approved them."
-              : "Try part of a name, or look across every country."}
+            {list.total === 0 ? CREATORS_DIRECTORY.empty.description : CREATORS_DIRECTORY.none.description}
           </p>
           {list.total > 0 && (
             <Link
-              href={creatorsHref({ q: "", country: null })}
+              href={creatorsHref({ ...ALL_CREATORS, sort: view.sort })}
               scroll={false}
               className="mt-5 inline-flex h-11 items-center gap-1.5 rounded-full border border-ink/25 px-5 text-[0.9375rem] font-medium text-foreground transition-[background-color] duration-150 ease-hover hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-              Clear filters
+              {CREATORS_DIRECTORY.clear}
             </Link>
           )}
         </div>
       )}
-
-      <Pagination
-        page={page}
-        pages={pages}
-        total={list.matching}
-        pageSize={list.pageSize}
-        href={(n) => creatorsHref(view, n)}
-        className="mt-10"
-      />
     </CreatorFilters>
+  );
+}
+
+/* The way to more cards: twelve more on a phone, where they stand two to a
+   row, twenty from lg. A link, so it works without scripts and the view
+   it leads to can be shared; the page keeps its place. */
+function More({ view }: { view: CreatorsView }) {
+  const more = (count: number, className: string) => (
+    <Button
+      size="pill"
+      variant="outline"
+      nativeButton={false}
+      className={className}
+      render={<Link href={creatorsHref({ ...view, count: view.count + count }, false)} scroll={false} />}
+    >
+      {CREATORS_DIRECTORY.more}
+      <CaretDownIcon data-icon="inline-end" weight="bold" />
+    </Button>
+  );
+  return (
+    <div className="mt-10 flex justify-center">
+      {more(DIRECTORY_MORE.narrow, "lg:hidden")}
+      {more(DIRECTORY_MORE.wide, "max-lg:hidden")}
+    </div>
   );
 }
 

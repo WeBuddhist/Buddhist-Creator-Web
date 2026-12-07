@@ -124,7 +124,7 @@ export function Mission() {
 
 /* How far along the mission's figure we are: the followers of every
    creator in the directory, added up, against the two hundred million, with
-   what is left to go. It is the same count the leaderboard is made of
+   what is left to go. It is the same count the creator cards are made of
    (networkAudience in lib/creator-cards.ts), read on each visit, so it
    moves with every weekly reading.
 

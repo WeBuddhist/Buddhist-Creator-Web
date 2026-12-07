@@ -1,15 +1,23 @@
-import { CARD_PATH, COUNTED_SOCIALS, type CountedSocial } from "@/lib/creator-card";
+import { CARD_PATH, COUNTED_SOCIALS, type CardSocial, type CountedSocial } from "@/lib/creator-card";
+import { TIERS, type Badge, type Tier } from "@/lib/creator-tiers";
 
-/* The creators page: its copy, and how the directory is being looked at.
-   The search and the country live in the URL, so a view can be shared,
-   reloaded and paged through, and the server does the work: the list is
-   paginated, so only the database can search all of it. No server
-   imports, so the filters build the same links the page does. */
+/* The creators page: its copy, the card every creator has, and how the
+   directory of cards is being looked at. The search, the filters, the
+   order and how many cards are shown live in the URL, so a view can be
+   shared, reloaded and gone back to. No server imports, so the filters
+   build the same links the page does. */
 
 export const CREATORS_PATH = "/creators";
 
-/** The id the directory scrolls back to when a page or a filter changes. */
+/** The id the directory scrolls back to when a filter changes. */
 export const DIRECTORY_ID = "directory";
+
+/** A creator's own page: their card, with a link of its own to share. */
+export const creatorHref = (cardId: string) => `${CREATORS_PATH}/${cardId}`;
+
+/** Where claiming a card starts: the creator card page, which asks for a
+    sign-in first and comes back with the card still named. */
+export const claimHref = (cardId: string) => `${CARD_PATH}?claim=${cardId}`;
 
 export const CREATORS_PAGE = {
   eyebrow: "Creators",
@@ -18,176 +26,111 @@ export const CREATORS_PAGE = {
     "Monastics, teachers, lay practitioners and organizations who carry the Dharma on their own channels. Find them, follow them, and add your own card.",
 } as const;
 
-/* The leaderboard: the creators with the largest audiences, in all their
-   counted places together and in each one. It opens on its first ten, and
-   the list brings in the rest, every creator with a figure, as it is
-   scrolled. It is on the home page and at the top of this one. */
-export const CREATORS_LEADERBOARD = {
-  eyebrow: "Leaderboard",
-  title: "The most followed creators",
-  description:
-    "The creators with the largest audience, across all their channels and on each one. We read every count from the channel itself: every week, and every three months on Douyin.",
-  all: "All channels",
-  updated: "Last updated",
-  empty: "The leaderboard appears here after our first weekly reading of the counts.",
-  change:
-    "An arrow shows the followers a creator has gained or lost since last week's reading. The triangle under a rank shows places gained or lost on the board.",
-  /* The end of the list while there is more of the board to bring in. */
-  more: "Load more creators",
-  loading: "Loading more creators…",
-  failed: "We could not load the rest of the leaderboard. Check your connection and try again.",
-  retry: "Try again",
-  /* Under the home page's board: the way in for a creator who is not on
-     it, and the way on to everybody who is. */
-  invite: {
-    eyebrow: "For creators",
-    title: "Not on the list yet?",
-    description:
-      "If you share the Dharma on your own channel, create your creator card. Our team reads every card. Once yours is approved you are in the directory, and your channels are counted for the leaderboard.",
-    create: "Create your creator card",
-    browse: "Browse all Buddhist creators",
-  },
-  /* The visitor's own place, held at the foot of every board's list
-     (BoardViewer below): their rank, or where their card stands on the
-     way to one. */
-  yours: {
-    label: "Your place",
-    you: "You",
-    outOf: (creators: string) => `of ${creators}`,
-    /* No card yet, or nobody signed in. */
-    none: {
-      title: "Where do you rank?",
-      description: "Create your creator card to see your place on the leaderboard.",
-      action: "Create your creator card",
-    },
-    pending: {
-      status: "In review",
-      description: "Our team is reading your card. Your rank shows here once it is approved.",
-      action: "View your card",
-    },
-    rejected: {
-      status: "Not approved",
-      description: "Your card was not approved yet. Open it to see what to change, then resubmit it.",
-      action: "Open your card",
-    },
-    claim: {
-      status: "Claim in review",
-      description: "Our team is checking your claim. Once it is approved, this card and its rank are yours.",
-      action: "View your claim",
-    },
-    /* An approved card with no figure on the board being looked at. */
-    approved: {
-      status: "Not ranked yet",
-      /* With a rank, the way to the creator's own page; without one, to
-         the form, where the missing link is added. */
-      view: "View your card",
-      action: "Edit your card",
-      uncounted: "Your followers have not been counted yet. Your rank shows here after our next reading.",
-      unlinked: "Add a YouTube, Instagram, TikTok, Facebook or Douyin link to your card to be ranked.",
-      uncountedOn: (site: string) =>
-        `Your ${site} followers have not been counted yet. Your rank shows here after our next reading.`,
-      unlinkedOn: (site: string) => `Your card has no ${site} link. Add one to be ranked on this board.`,
-    },
-  },
-} as const;
+/** The audience, at last week's reading, a creator needs to wear the
+    rising star badge: below it a handful of followers is a large share
+    of a small count. */
+export const RISING_FROM = 5_000;
 
-/** How many creators a board opens on, and how many each further stretch
-    brings in. A board has no end but its last creator. */
-export const LEADERBOARD_OPENING = 10;
-export const LEADERBOARD_PAGE = 50;
+/* The rankings of the creator's own page (app/(site)/creator-card): all
+   counted places together, and each one by itself. */
+export type RankPlace = "all" | CountedSocial;
 
-/** Where the browser asks for the next stretch of a board:
-    `?place=youtube&offset=10`. */
-export const LEADERBOARD_API = "/api/creators/leaderboard";
+export const RANK_PLACES: readonly RankPlace[] = ["all", ...COUNTED_SOCIALS.map(({ value }) => value)];
 
-/** A board: every counted place together, or one of them. */
-export type LeaderboardPlace = "all" | CountedSocial;
+/** The places growth is measured in: all but Douyin, which is read every
+    three months, so its week-on-week change is nothing for twelve weeks
+    and then three months' worth at once. */
+export const GROWTH_SOCIALS: readonly CountedSocial[] = COUNTED_SOCIALS.map(({ value }) => value).filter(
+  (value) => value !== "douyin",
+);
 
-export const LEADERBOARD_PLACES: readonly LeaderboardPlace[] = ["all", ...COUNTED_SOCIALS.map(({ value }) => value)];
+/* ---------------------------------------------------------------------- */
+/* The card                                                                */
+/* ---------------------------------------------------------------------- */
 
-/** One of a creator's channels a figure on the board was read from. */
-export type BoardSource = { place: CountedSocial; link: string; followers: number };
+/** One of a creator's channels, with the audience read there. */
+type CardChannel = {
+  place: CardSocial;
+  label: string;
+  link: string;
+  /** Null where no count is kept (X, a website), or none is yet. */
+  followers: number | null;
+};
 
-/** A creator on a board, as the browser gets it. */
-export type BoardRow = {
+/** A creator card as the browser gets it (components/creator-card/tier-card.tsx). */
+export type DeckCard = {
   id: string;
   displayName: string;
   country: string | null;
   /** The country's ISO code, for its flag; null when it has none we know. */
   countryCode: string | null;
   photoUrl: string | null;
-  /** The audience the board ranks on. */
+  tagline: string | null;
+  /** The followers of all counted channels together. */
   followers: number;
-  /** Since last week's reading; null when there is nothing to compare. */
+  /** Followers gained since last week's reading; null with nothing to compare. */
   gain: number | null;
-  /** Places gained on the board since last week's reading, less than
-      nothing for places lost; null when there is nothing to compare. */
+  /** Its place among the most followed creators; null with no followers counted. */
+  rank: number | null;
+  /** Places gained on that ranking since last week, less than nothing for
+      places lost; null with no place last week to compare with. */
   climbed: number | null;
-  /** On the board for the first time this week. */
+  /** On the ranking for the first time this week. */
   fresh: boolean;
-  /** The channels that figure is made of, each with its own. */
-  sources: BoardSource[];
+  tier: Tier;
+  /** Last week's tier, when this week's reading moved the creator up. */
+  promotedFrom: Tier | null;
+  /** This week's badges, the most important first (BADGES). */
+  badges: Badge[];
+  /** Every link the card has, in the order the form lists places. */
+  channels: CardChannel[];
+  /** Somebody owns the card: its creator made it, or claimed the one our team made. */
+  claimed: boolean;
+  /** Approved by our team, so it is in the directory. */
+  verified: boolean;
 };
 
-export type Board = {
-  place: LeaderboardPlace;
-  /** Its first creators, LEADERBOARD_OPENING at most. */
-  rows: BoardRow[];
-  /** How many creators the whole board has. */
-  size: number;
-};
-
-/** Where one creator stands on one board, however far down it they are. */
-export type Standing = {
-  rank: number;
-  /** How many creators the board ranks in all. */
-  outOf: number;
-  row: BoardRow;
-};
-
-/* The visitor, as the leaderboard knows them. It is made on the server
-   for the person the session names and is sent to nobody else, so it may
-   carry a card that is not public yet.
-
-   - "none": nobody is signed in, or the person has no card and no claim
-     waiting. `photoUrl` is their sign-in picture, when there is one.
-   - "pending", "rejected": their card, which is not on any board.
-   - "claim": a card the team made that they have asked for; it is theirs
-     only once an admin approves the claim.
-   - "approved": their card and its standing on each board it has a figure
-     for. `links` are the counted places the card has a link to, so a
-     board they are missing from can say whether the link or its count is
-     what is wanting. */
-export type BoardViewer =
-  | { state: "none"; photoUrl: string | null }
-  | {
-      state: "pending" | "rejected" | "claim";
-      displayName: string;
-      country: string | null;
-      photoUrl: string | null;
-    }
-  | {
-      state: "approved";
-      id: string;
-      displayName: string;
-      country: string | null;
-      photoUrl: string | null;
-      links: CountedSocial[];
-      standings: Partial<Record<LeaderboardPlace, Standing>>;
-    };
-
-export const CREATORS_DIRECTORY = {
-  title: "Find a creator",
-  /* The invitation to make a creator card (app/(site)/creator-card). */
-  card: {
-    action: "Create your creator card",
-    note: "Share the Dharma on your own channel? Tell us who you are and what you make. Our team reads every card.",
-  },
-  /* In the corner of a card nobody owns yet: who it is for, then what
-     they can do. Two short lines, because the corner is narrow on a
-     phone. */
-  claim: { ask: "Is this you?", action: "Claim & complete" },
+export const CREATOR_CARD = {
+  followers: "Followers",
+  flip: "Turn over",
+  flipBack: "Turn back to the front",
+  hint: "Tap the card to turn it over.",
+  earnedOn: (week: string) => `week of ${week}`,
+  promoted: (tier: string) => `Promoted to ${tier}`,
+  claim: { ask: "Is this you?", action: "Claim and complete" },
+  claimed: "Claimed by the creator",
+  edit: "Edit your card",
+  complete: "Complete your card",
+  share: "Share",
+  open: "Open card page",
+  close: "Close card",
 } as const;
+
+/* ---------------------------------------------------------------------- */
+/* The directory                                                           */
+/* ---------------------------------------------------------------------- */
+
+/* The orders the cards can be dealt in. "This week" is the default: the
+   day's spotlight, the week's rising stars and top gainers, the creators
+   new to the count, then every tier from gold down, each led by whoever
+   grew most for their size. So the first screen changes with every
+   reading. "Most followed" is the plain ranking. */
+export const CREATOR_SORTS = [
+  { value: "week", label: "This week" },
+  { value: "followed", label: "Most followed" },
+  { value: "rising", label: "Rising stars" },
+  { value: "gainers", label: "Top gainers" },
+  { value: "newest", label: "Newest" },
+] as const;
+
+export type CreatorSort = (typeof CREATOR_SORTS)[number]["value"];
+
+/** How many cards the directory opens on, and how many more each "Show
+    more" brings: fewer on a phone, where they stand two to a row. */
+export const DIRECTORY_FIRST = 20;
+export const DIRECTORY_MORE = { narrow: 12, wide: 20 } as const;
+/** No view shows more than this many, whatever its URL asks. */
+const DIRECTORY_MAX = 2_000;
 
 export const SEARCH_MAX = 80;
 
@@ -196,37 +139,102 @@ export type CreatorsView = {
   q: string;
   /** A country's name, or null for all of them. */
   country: string | null;
+  tier: Tier | null;
+  /** Only creators counted on this channel; null for any. */
+  channel: CountedSocial | null;
+  sort: CreatorSort;
+  /** How many cards are shown. */
+  count: number;
+};
+
+export const ALL_CREATORS: CreatorsView = {
+  q: "",
+  country: null,
+  tier: null,
+  channel: null,
+  sort: "week",
+  count: DIRECTORY_FIRST,
 };
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
 
-/** The view a URL asks for. */
+/** The view a URL asks for. Anything it does not name, or names wrong, is
+    the default. */
 export function creatorsView(params: Record<string, string | string[] | undefined>): CreatorsView {
+  const count = Math.floor(Number(first(params.count)));
   return {
     q: first(params.q).replace(/\s+/g, " ").trim().slice(0, SEARCH_MAX),
     country: first(params.country).trim().slice(0, SEARCH_MAX) || null,
+    tier: TIERS.find(({ value }) => value === first(params.tier))?.value ?? null,
+    channel: COUNTED_SOCIALS.find(({ value }) => value === first(params.channel))?.value ?? null,
+    sort: CREATOR_SORTS.find(({ value }) => value === first(params.sort))?.value ?? ALL_CREATORS.sort,
+    count: Number.isFinite(count) ? Math.min(Math.max(count, DIRECTORY_FIRST), DIRECTORY_MAX) : DIRECTORY_FIRST,
   };
 }
 
 export function sameCreatorsView(a: CreatorsView, b: CreatorsView) {
-  return a.q === b.q && a.country === b.country;
+  return (Object.keys(ALL_CREATORS) as (keyof CreatorsView)[]).every((key) => a[key] === b[key]);
 }
 
-/** The URL for a view and a page of it. Whatever is not narrowed is left
-    out, so the whole list stays at /creators. `anchor` lands on the
-    directory rather than the top of the page, for a link that changes
-    what the directory shows. */
-export function creatorsHref(view: CreatorsView, page = 1, anchor = true) {
+/** Whether a view leaves any creator out. The order and the count do not. */
+export const isNarrowed = (view: CreatorsView) => !!(view.q || view.country || view.tier || view.channel);
+
+/** The URL for a view. Whatever is the default is left out, so the whole
+    directory stays at /creators. `anchor` lands on the directory rather
+    than the top of the page. */
+export function creatorsHref(view: Partial<CreatorsView>, anchor = true) {
   const params = new URLSearchParams();
-  if (view.q.trim()) params.set("q", view.q.trim());
-  if (view.country) params.set("country", view.country);
-  if (page > 1) params.set("page", String(page));
+  for (const key of Object.keys(ALL_CREATORS) as (keyof CreatorsView)[]) {
+    const value = typeof view[key] === "string" ? (view[key] as string).trim() : view[key];
+    if (value != null && value !== "" && value !== ALL_CREATORS[key]) params.set(key, String(value));
+  }
   const query = params.toString();
   return `${CREATORS_PATH}${query ? `?${query}` : ""}${anchor ? `#${DIRECTORY_ID}` : ""}`;
 }
 
-/** Where claiming a card starts: the creator card page, which asks for a
-    sign-in first and comes back with the card still named. */
-export function claimHref(cardId: string) {
-  return `${CARD_PATH}?claim=${cardId}`;
-}
+export const CREATORS_DIRECTORY = {
+  title: "Find a creator",
+  /* The invitation to make a creator card (app/(site)/creator-card). */
+  card: {
+    action: "Create your creator card",
+    note: "Share the Dharma on your own channel? Tell us who you are and what you make. Our team reads every card.",
+  },
+  hint: "Open a card to see the creator's channels, then turn it over.",
+  search: "Search by name",
+  sort: "Order",
+  tier: "Tier",
+  channel: "Channel",
+  country: "Country",
+  all: "All",
+  allCountries: "All countries",
+  clear: "Clear filters",
+  more: "Show more creators",
+  empty: {
+    title: "No creators here yet",
+    description: "Creator cards appear here once our team has approved them.",
+  },
+  none: {
+    title: "No creator matches",
+    description: "Try part of a name, or take a filter off.",
+  },
+} as const;
+
+/* On the home page: the first cards of "This week", and the way on to the
+   rest; under them the invitation to a creator who has no card. */
+export const CREATORS_SHOWCASE = {
+  eyebrow: "Creators",
+  title: "Buddhist creators this week",
+  description:
+    "Every creator has a card. Its colour comes from their followers: gold, silver, bronze and white. Its badge says who is growing this week, whatever their size.",
+  all: "See all creators",
+  /** How many cards it shows: the spotlight, large, and four beside it. */
+  size: 5,
+  invite: {
+    eyebrow: "For creators",
+    title: "Not on the list yet?",
+    description:
+      "If you share the Dharma on your own channel, create your creator card. Our team reads every card. Once yours is approved you are in the directory, and your channels are counted every week.",
+    create: "Create your creator card",
+    browse: "Browse all Buddhist creators",
+  },
+} as const;

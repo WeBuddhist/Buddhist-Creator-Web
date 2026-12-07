@@ -66,7 +66,7 @@ outcome there. Nothing retries on its own.
 
 The daily run is `.github/workflows/follower-refresh.yml` (01:17 UTC). How
 it decides what to read is in
-[Follower counts and the leaderboard](features/followers-and-leaderboard.md).
+[Follower counts, tiers and badges](features/followers-tiers-and-badges.md).
 
 **Checking it.** Actions tab → Follower refresh. Each call prints a line of
 totals and `remaining`. The run succeeds when `remaining` reaches 0.

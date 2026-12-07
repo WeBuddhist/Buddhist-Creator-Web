@@ -29,8 +29,8 @@ flowchart LR
 - [Auth0](https://auth0.com) (`@auth0/nextjs-auth0` v4), Google and Apple
   only
 - AWS SDK v3 for S3 and SES
-- [React Three Fiber](https://r3f.docs.pmnd.rs) and drei for the podium
-  cards and the awards medal
+- [React Three Fiber](https://r3f.docs.pmnd.rs) and drei for the awards
+  medal
 - `next/og` (Satori) and `sharp` for social cards and the card share image
 
 ## Layout of the code
@@ -39,7 +39,7 @@ flowchart LR
 app/
   (site)/          Public pages, with the site header and footer
   admin/           The dashboard (admin role), its own shell
-  api/             Route handlers: video upload, leaderboard, cron
+  api/             Route handlers: video upload, cron
   login/           The sign-in page
   actions.ts       The suggestion box's server action
 components/        Page sections grouped by page; shared UI in components/ui
@@ -135,11 +135,9 @@ committed.
 
 ## Drawing in 3D
 
-The podium cards on the leaderboard, a creator's own card and the awards
-medal are drawn with three.js. Each is a progressive extra:
+The awards medal is drawn with three.js, as a progressive extra:
 
-- The server sends a finished picture without WebGL: CSS surfaces for the
-  cards, a still image for the medal.
+- The server sends a still image of it without WebGL.
 - The scene is loaded with `next/dynamic` and `ssr: false`, only when it
   comes near the screen.
 - `lib/worth-drawing.ts` skips it where it would be unkind: no WebGL2,
@@ -150,8 +148,9 @@ medal are drawn with three.js. Each is a progressive extra:
 - Frames run only while the scene is on screen and the tab is visible.
 
 Motion plays for everyone, reduced-motion setting included. That was the
-owner's decision for the hero video, the podium cards, the medal and the
-entrances.
+owner's decision for the hero video, the medal and the entrances. The
+creator cards are the exception: with reduced motion their turn is a
+fade and they do not lean toward the pointer.
 
 ## Limits of the host
 
