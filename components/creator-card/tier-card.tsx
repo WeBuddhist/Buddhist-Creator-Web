@@ -42,7 +42,7 @@ import logoMark from "@/assets/logo-mark-white.png";
    - TierCard: the card that turns. A press on the front turns it in 0.6
      seconds; the back has its own button to turn it back. In the
      directory's grid (components/creators/card-deck.tsx) a resting mouse
-     turns it instead, and a press opens it. Each side is a real face,
+     or a tap turns it instead, and a click opens it. Each side is a real face,
      never the other mirrored: the side turned away is made invisible
      half way through the turn and inert. With reduced motion the turn is
      a fade.
@@ -174,7 +174,7 @@ export function TierCardFace({ card, className }: { card: DeckCard; className?: 
           <p className={cn(small, "mt-[0.5em] text-ink/75 tabular-nums")}>
             {formatCount(card.followers)} {CREATOR_CARD.followers}
           </p>
-          {!!card.gain && (
+          {card.gain !== null && card.gain > 0 && (
             <Change gain={card.gain} className="mt-[0.375em] justify-center text-[length:max(9px,0.8125em)]" />
           )}
         </div>
@@ -277,9 +277,10 @@ const HOVER_TURN_MS = 150;
 
     In the directory's grid (`onOpen`), a mouse resting on the card turns
     it over by itself and leaving turns it back, so its back is a glance
-    away; a press on either side, outside the back's own links and
-    buttons, opens the card instead. Touch has no hover, so there a press
-    on the front opens it, as before. */
+    away; a click opens the card instead. Touch has no hover, so there a
+    tap on the front turns it, and the back's arrow turns it back. On
+    either, a press on the back outside its own links and buttons opens
+    the card, and so does the keyboard on the front. */
 export function TierCard({
   card,
   own = false,
@@ -302,6 +303,15 @@ export function TierCard({
   const turn = (next: boolean, moveFocus = true) => {
     turning.current = moveFocus;
     setTurned(next);
+  };
+  /* What pressed the front last, read on pointerdown: a click does not
+     say in every browser. The keyboard sets nothing, and opens the card. */
+  const pressedBy = useRef("");
+  const pressFront = () => {
+    const touch = pressedBy.current === "touch" || pressedBy.current === "pen";
+    pressedBy.current = "";
+    if (onOpen && !touch) onOpen();
+    else turn(true);
   };
   const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   /* On the stand, which does not turn: the turning card is edge-on half
@@ -339,7 +349,10 @@ export function TierCard({
             ref={front}
             type="button"
             inert={turned}
-            onClick={onOpen ?? (() => turn(true))}
+            onPointerDown={(event) => {
+              pressedBy.current = event.pointerType;
+            }}
+            onClick={pressFront}
             onTransitionEnd={arrived("front")}
             aria-haspopup={onOpen ? "dialog" : undefined}
             aria-label={onOpen ? faceLabel(card) : `${faceLabel(card)}. ${CREATOR_CARD.flip}`}
@@ -363,7 +376,8 @@ export function TierCard({
               card={card}
               own={own}
               turnBack={back}
-              onTurnBack={onOpen ? undefined : () => turn(false)}
+              onTurnBack={() => turn(false)}
+              turnBackOnTouchOnly={!!onOpen}
             />
           </div>
         </div>
@@ -379,27 +393,31 @@ function TierCardBack({
   own,
   turnBack,
   onTurnBack,
+  turnBackOnTouchOnly = false,
 }: {
   card: DeckCard;
   own: boolean;
   turnBack: Ref<HTMLButtonElement>;
-  /** Absent where the card turns back by itself, when the mouse leaves. */
-  onTurnBack?: () => void;
+  onTurnBack: () => void;
+  /** In the grid a mouse turns the card back by leaving it, so the arrow
+      is only for a touch screen, where a tap turned it. */
+  turnBackOnTouchOnly?: boolean;
 }) {
   return (
     <div className={cn(cardSide, "items-center overflow-y-auto overscroll-contain px-[1.75em] pt-[2em] pb-[1.5em] text-white")}>
       <div aria-hidden className="card-back absolute inset-0 rounded-[inherit]" />
-      {onTurnBack && (
-        <button
-          ref={turnBack}
-          type="button"
-          onClick={onTurnBack}
-          aria-label={CREATOR_CARD.flipBack}
-          className="absolute top-[0.75em] right-[0.75em] z-[1] flex size-11 cursor-pointer items-center justify-center rounded-full text-white/85 transition-[background-color] duration-150 ease-hover hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-        >
-          <ArrowClockwiseIcon aria-hidden weight="bold" className="size-5 -scale-x-100" />
-        </button>
-      )}
+      <button
+        ref={turnBack}
+        type="button"
+        onClick={onTurnBack}
+        aria-label={CREATOR_CARD.flipBack}
+        className={cn(
+          "absolute top-[0.75em] right-[0.75em] z-[1] flex size-11 cursor-pointer items-center justify-center rounded-full text-white/85 transition-[background-color] duration-150 ease-hover hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
+          turnBackOnTouchOnly && "hidden pointer-coarse:flex",
+        )}
+      >
+        <ArrowClockwiseIcon aria-hidden weight="bold" className="size-5 -scale-x-100" />
+      </button>
 
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img

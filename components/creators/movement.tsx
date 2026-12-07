@@ -1,10 +1,11 @@
-import { ArrowDownIcon, ArrowUpIcon, CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react/dist/ssr";
+import { ArrowUpIcon, CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react/dist/ssr";
 import { formatCount, plural } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /* What a week did to a creator, as the creator cards and the creator's
    own page show it. Up is green and down is red, and each has its sign
    and its words for a screen reader, so colour is never the only carrier.
+   A place lost on the ranking is shown; followers lost are not.
 
    No "use client": the cards draw these in the browser and the
    creator's page on the server. */
@@ -57,28 +58,26 @@ export function RankMove({
   );
 }
 
-/* How far a figure has moved since last week's reading: followers gained
-   in green, lost in red, and the words "since last week" in the quiet
-   ink, since a bare number beside a count does not say what it is. The
-   arrow and the words for a screen reader say which way, so colour is
-   never the only sign. */
+/* Followers gained since last week's reading, in green, and the words
+   "since last week" in the quiet ink, since a bare number beside a count
+   does not say what it is. A week that lost followers shows nothing: a
+   loss is not news to put on a creator's card. The arrow and the words
+   for a screen reader say which way, so colour is never the only sign. */
 export function Change({ gain, className }: { gain: number; className?: string }) {
-  const up = gain > 0;
-  const Arrow = up ? ArrowUpIcon : ArrowDownIcon;
+  if (gain <= 0) return null;
   return (
     // Where the two do not fit on a line (a narrow card), the words go
     // under the number whole.
     <p
       className={cn(
-        "flex flex-wrap items-center gap-x-1.5 font-medium tabular-nums",
-        up ? "text-status-accepted-text" : "text-status-rejected-text",
+        "flex flex-wrap items-center gap-x-1.5 font-medium tabular-nums text-status-accepted-text",
         className,
       )}
     >
       <span className="inline-flex items-center gap-0.5 whitespace-nowrap">
-        <Arrow aria-hidden weight="bold" className="size-[1em]" />
-        <span className="sr-only">{up ? "Up " : "Down "}</span>
-        {formatCount(Math.abs(gain))}
+        <ArrowUpIcon aria-hidden weight="bold" className="size-[1em]" />
+        <span className="sr-only">Up </span>
+        {formatCount(gain)}
         <span className="sr-only"> followers</span>
       </span>
       <span className="font-normal whitespace-nowrap text-ink/75">since last week</span>

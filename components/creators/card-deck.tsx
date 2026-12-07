@@ -9,8 +9,9 @@ import { CREATOR_CARD, creatorHref, type DeckCard } from "@/lib/creators";
 import { cn } from "@/lib/utils";
 
 /* Creator cards in a grid: two to a row on a phone, three from sm, four
-   from lg. Each shows its front, and with a mouse resting on it turns
-   over to its back by itself. A press opens the card, larger: a sheet
+   from lg. Each shows its front, and turns over to its back when a mouse
+   rests on it or a finger taps it. A click, or a tap on the back, opens
+   the card, larger: a sheet
    from the foot of a phone's screen, a dialog in the middle of a wider
    one, with the page dimmed behind. There it turns over to its back, and
    it has a link to its own page.
