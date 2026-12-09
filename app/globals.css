@@ -110,6 +110,13 @@
   --color-status-rejected-text: oklch(0.47 0.16 25);
   --color-status-rejected-solid: oklch(0.58 0.19 25);
 
+  /* Growth on a creator card: followers gained and places climbed. A
+     brighter emerald than the accepted text, which on the cards' gold and
+     bronze satin read as near-black. Measured on the satin by the card's
+     foot: 5.0:1 on gold and silver, 4.6:1 on bronze, 5.5:1 on white and
+     the paper; 5.8:1 on the white chip the place's move sits in. */
+  --color-gain: #00743a;
+
   /* Hairline ring, and ring + soft lift. Nested they read as a double border.
      Pair either with `border border-transparent`: forced-colors mode drops
      box-shadow and paints that border instead. */

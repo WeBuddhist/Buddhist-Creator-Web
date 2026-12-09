@@ -6,12 +6,26 @@ import { getCurrentUser } from "@/lib/auth";
 import { countryCode } from "@/lib/countries";
 import { CARD_SOCIALS } from "@/lib/creator-card";
 import { deckRows, getMyCard, weekBefore, type DeckRow } from "@/lib/creator-cards";
-import { BADGES, BADGE_TOP, SPOTLIGHT_BELOW, TIERS, isPromotion, tierOf, type Badge, type Tier } from "@/lib/creator-tiers";
 import {
+  BADGES,
+  BADGE_TOP,
+  SPOTLIGHT_BELOW,
+  TIERS,
+  isPromotion,
+  tierOf,
+  type Badge,
+  type Tier,
+} from "@/lib/creator-tiers";
+import {
+  ALL_CREATORS,
   RISING_FROM,
+  WEEK_PICKS,
+  isNarrowed,
   type CreatorSort,
   type CreatorsView,
   type DeckCard,
+  type PickGroup,
+  type WeekPick,
 } from "@/lib/creators";
 import { formatDate } from "@/lib/format";
 import { forLog } from "@/lib/log-error";
@@ -119,6 +133,10 @@ async function deck(day: string) {
     .filter((row) => row.total > 0 && row.total < SPOTLIGHT_BELOW)
     .sort((a, b) => dayOrder(a.id, day) - dayOrder(b.id, day))
     .slice(0, 1);
+  // The newest: whoever was approved most lately, the most followed first among those approved together.
+  const approved = rows
+    .filter((row) => row.approvedAt)
+    .sort((a, b) => b.approvedAt!.localeCompare(a.approvedAt!) || mostFollowed(a, b));
   const risingTop = rising.slice(0, BADGE_TOP);
   const gainersTop = gainers.slice(0, BADGE_TOP);
 
@@ -127,6 +145,23 @@ async function deck(day: string) {
   // The place among the most followed, for everybody with a count.
   const followed = rows.filter((row) => row.total > 0).sort(mostFollowed);
   const ranks = new Map(followed.map((row, index) => [row.id, index + 1]));
+
+  /* The week's picks (WEEK_PICKS): the first few of each kind, nobody
+     twice. Someone already picked gives their place to the next of the
+     kind; a kind with nobody in it this week is left out. */
+  const kinds: Record<WeekPick, DeckRow[]> = {
+    spotlight,
+    newest: approved,
+    followed,
+    rising: risingTop,
+    gainer: gainersTop,
+  };
+  const taken = new Set<string>();
+  const picks = WEEK_PICKS.flatMap(({ value, count }) => {
+    const chosen = kinds[value].filter((row) => !taken.has(row.id)).slice(0, count);
+    for (const row of chosen) taken.add(row.id);
+    return chosen.length > 0 ? [{ value, rows: chosen }] : [];
+  });
 
   const cards = new Map<string, Dealt>(
     rows.map((row) => {
@@ -152,11 +187,11 @@ async function deck(day: string) {
       .sort((a, b) => growthShare(b) - growthShare(a) || mostFollowed(a, b)),
   );
   const orders: Record<CreatorSort, string[]> = {
-    week: dealOrder(rows, spotlight, risingTop, gainersTop, fresh, ...byTier),
+    week: dealOrder(rows, ...picks.map((pick) => pick.rows), risingTop, gainersTop, fresh, ...byTier),
     followed: dealOrder(rows, followed),
     rising: dealOrder(rows, rising),
     gainers: dealOrder(rows, gainers),
-    newest: dealOrder(rows, newest),
+    newest: dealOrder(rows, approved),
   };
 
   const counts = new Map<string, number>();
@@ -165,8 +200,15 @@ async function deck(day: string) {
     .map(([country, count]) => ({ country, count }))
     .sort((a, b) => b.count - a.count || a.country.localeCompare(b.country));
 
-  // The week the badges are for, as words ("23 Nov 2026").
-  return { cards, orders, countries, week: week && formatDate(week) };
+  return {
+    cards,
+    orders,
+    // The head of the week's order, kind by kind, as ids.
+    picks: picks.map(({ value, rows: chosen }) => ({ value, ids: chosen.map((row) => row.id) })),
+    countries,
+    // The week the badges are for, as words ("23 Nov 2026").
+    week: week && formatDate(week),
+  };
 }
 
 /** Today's deck. Read at request time: the spotlight changes at midnight UTC. */
@@ -188,11 +230,50 @@ async function shown({ row, rank, badges, promotedFrom }: Dealt): Promise<DeckCa
   });
 }
 
+/* The badge a kind of pick is for. A card picked for it wears that badge
+   on its front, under the kind's heading, rather than its most important
+   one: a top gainer who is also a rising star says "Top gainer" there. */
+const PICK_BADGE: Partial<Record<WeekPick, Badge>> = {
+  spotlight: "spotlight",
+  rising: "rising",
+  gainer: "gainer",
+  newest: "new",
+};
+
+/** The week's picks, kind by kind, with their photos signed. */
+function pickGroups(picks: { value: WeekPick; ids: string[] }[], cards: Map<string, Dealt>): Promise<PickGroup[]> {
+  return Promise.all(
+    picks.map(async ({ value, ids }) => {
+      const lead = PICK_BADGE[value];
+      const group = await Promise.all(
+        ids.map(async (id) => {
+          const card = await shown(cards.get(id)!);
+          if (!lead || !card.badges.includes(lead)) return card;
+          return { ...card, badges: [lead, ...card.badges.filter((badge) => badge !== lead)] };
+        }),
+      );
+      return { value, cards: group };
+    }),
+  );
+}
+
 /** The cards a view of the directory shows, and what its filters need:
     how many cards the view holds and the deck holds, and the countries
-    with the most cards first. */
+    with the most cards first. "This week" with nothing filtered out opens
+    with the week's picks, kind by kind (`picks`), and `cards` is everyone
+    after them; they count toward the view's number. Any other view is
+    `cards` alone. */
 export async function directory(view: CreatorsView) {
-  const { cards, orders, countries } = await today();
+  const { cards, orders, picks, countries } = await today();
+  if (view.sort === ALL_CREATORS.sort && !isNarrowed(view)) {
+    // The week's order begins with the picks, in turn.
+    const head = picks.reduce((sum, { ids }) => sum + ids.length, 0);
+    const [groups, rest] = await Promise.all([
+      pickGroups(picks, cards),
+      Promise.all(orders.week.slice(head, Math.max(head, view.count)).map((id) => shown(cards.get(id)!))),
+    ]);
+    return { picks: groups, cards: rest, matching: cards.size, total: cards.size, countries };
+  }
   const q = view.q.toLowerCase();
   const matching = orders[view.sort]
     .map((id) => cards.get(id)!)
@@ -204,6 +285,7 @@ export async function directory(view: CreatorsView) {
         (!view.channel || (row.followers[view.channel] ?? 0) > 0),
     );
   return {
+    picks: [] as PickGroup[],
     cards: await Promise.all(matching.slice(0, view.count).map(shown)),
     matching: matching.length,
     total: cards.size,
@@ -211,10 +293,10 @@ export async function directory(view: CreatorsView) {
   };
 }
 
-/** The first `size` cards of "This week", for the home page. */
-export async function showcase(size: number) {
-  const { cards, orders } = await today();
-  return Promise.all(orders.week.slice(0, size).map((id) => shown(cards.get(id)!)));
+/** The week's picks, kind by kind, for the home page. */
+export async function showcase() {
+  const { cards, picks } = await today();
+  return pickGroups(picks, cards);
 }
 
 /** One approved card, for its own page and its pictures, with the week

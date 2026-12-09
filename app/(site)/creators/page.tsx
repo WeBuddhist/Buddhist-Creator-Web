@@ -1,24 +1,15 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
-import { ArrowRightIcon, CaretDownIcon } from "@phosphor-icons/react/dist/ssr";
+import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr";
 import { CardDeck } from "@/components/creators/card-deck";
 import { CreatorFilters } from "@/components/creators/creator-filters";
+import { MoreOnScroll } from "@/components/creators/more-on-scroll";
 import { PageIntro } from "@/components/page-intro";
 import { Button } from "@/components/ui/button";
 import { CARD_EDIT_PATH } from "@/lib/creator-card";
 import { directory, viewerCardId } from "@/lib/creator-deck";
-import {
-  ALL_CREATORS,
-  CREATORS_DIRECTORY,
-  CREATORS_PAGE,
-  DIRECTORY_ID,
-  DIRECTORY_MORE,
-  creatorsHref,
-  creatorsView,
-  isNarrowed,
-  type CreatorsView,
-} from "@/lib/creators";
+import { ALL_CREATORS, CREATORS_DIRECTORY, CREATORS_PAGE, DIRECTORY_ID, creatorsHref, creatorsView } from "@/lib/creators";
 import crowdSelfie from "@/public/photos/crowd-selfie.webp";
 
 export const metadata: Metadata = {
@@ -27,8 +18,9 @@ export const metadata: Metadata = {
 };
 
 /* The creators page: every approved creator card, dealt "This week" first
-   (lib/creator-deck.ts), searchable and filtered by tier, channel and
-   country, twenty at a time with more on request. The intro and the
+   (lib/creator-deck.ts), which opens with the week's picks kind by kind,
+   searchable and filtered by tier, channel and country, twenty at first
+   and more as the list is scrolled. The intro and the
    headings are static and prerender; the cards depend on the URL, so they
    stream in behind their boundary.
 
@@ -79,16 +71,12 @@ async function Directory({ searchParams }: { searchParams: PageProps<"/creators"
 
   return (
     <CreatorFilters view={view} total={list.total} matching={list.matching} countries={list.countries}>
-      {list.cards.length > 0 ? (
+      {list.matching > 0 ? (
         <>
           <p className="mb-4 text-sm text-muted-foreground">{CREATORS_DIRECTORY.hint}</p>
-          <CardDeck
-            cards={list.cards}
-            ownId={ownId}
-            // The day's spotlight leads "This week", set large, while nothing is filtered out.
-            featured={view.sort === ALL_CREATORS.sort && !isNarrowed(view) && list.cards[0].badges[0] === "spotlight"}
-          />
-          {list.matching > view.count && <More view={view} />}
+          {/* "This week" with nothing filtered out opens with the week's picks. */}
+          <CardDeck picks={list.picks} cards={list.cards} ownId={ownId} />
+          {list.matching > view.count && <MoreOnScroll view={view} />}
         </>
       ) : (
         <div className="mt-4 rounded-2xl bg-paper-deep px-6 py-10 text-center sm:py-14">
@@ -110,30 +98,6 @@ async function Directory({ searchParams }: { searchParams: PageProps<"/creators"
         </div>
       )}
     </CreatorFilters>
-  );
-}
-
-/* The way to more cards: twelve more on a phone, where they stand two to a
-   row, twenty from lg. A link, so it works without scripts and the view
-   it leads to can be shared; the page keeps its place. */
-function More({ view }: { view: CreatorsView }) {
-  const more = (count: number, className: string) => (
-    <Button
-      size="pill"
-      variant="outline"
-      nativeButton={false}
-      className={className}
-      render={<Link href={creatorsHref({ ...view, count: view.count + count }, false)} scroll={false} />}
-    >
-      {CREATORS_DIRECTORY.more}
-      <CaretDownIcon data-icon="inline-end" weight="bold" />
-    </Button>
-  );
-  return (
-    <div className="mt-10 flex justify-center">
-      {more(DIRECTORY_MORE.narrow, "lg:hidden")}
-      {more(DIRECTORY_MORE.wide, "max-lg:hidden")}
-    </div>
   );
 }
 

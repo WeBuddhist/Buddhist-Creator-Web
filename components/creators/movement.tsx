@@ -3,7 +3,7 @@ import { formatCount, plural } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /* What a week did to a creator, as the creator cards and the creator's
-   own page show it. Up is green and down is red, and each has its sign
+   own page show it. Up is green (--color-gain) and down is red, and each has its sign
    and its words for a screen reader, so colour is never the only carrier.
    A place lost on the ranking is shown; followers lost are not.
 
@@ -47,7 +47,7 @@ export function RankMove({
       className={cn(
         small,
         "inline-flex items-center gap-0.5",
-        up ? "text-status-accepted-text" : "text-status-rejected-text",
+        up ? "text-gain" : "text-status-rejected-text",
       )}
     >
       <Triangle aria-hidden weight="fill" className="size-[1em]" />
@@ -70,7 +70,7 @@ export function Change({ gain, className }: { gain: number; className?: string }
     // under the number whole.
     <p
       className={cn(
-        "flex flex-wrap items-center gap-x-1.5 font-medium tabular-nums text-status-accepted-text",
+        "flex flex-wrap items-center gap-x-1.5 font-semibold tabular-nums text-gain",
         className,
       )}
     >

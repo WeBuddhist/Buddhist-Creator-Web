@@ -1250,6 +1250,10 @@ export type DeckRow = {
   ownerPicture: string | null;
   socials: CardSocials;
   claimed: boolean;
+  /** When the card was last approved (`reviewed_at`), as an ISO string:
+      for a card the team made, when it was made. A creator's own card is
+      approved again after each change it makes. */
+  approvedAt: string | null;
   followers: CardFollowers;
   total: number;
   /** Followers gained in every counted channel since last week's reading;
@@ -1280,6 +1284,7 @@ export async function deckRows(): Promise<{ rows: DeckRow[]; week: string | null
         photoKey: creatorCards.photoKey,
         ownerPicture: users.picture,
         claimed: sql<boolean>`${creatorCards.userId} is not null`,
+        approvedAt: creatorCards.reviewedAt,
       })
       .from(creatorCards)
       .leftJoin(users, eq(users.id, creatorCards.userId))
@@ -1299,11 +1304,21 @@ export async function deckRows(): Promise<{ rows: DeckRow[]; week: string | null
   const firstWeek = new Map(firsts.map((row) => [row.cardId, row.week]));
 
   const rows = cards.map(
-    ({ youtubeFollowers, instagramFollowers, tiktokFollowers, facebookFollowers, douyinFollowers, totalFollowers, ...card }): DeckRow => {
+    ({
+      youtubeFollowers,
+      instagramFollowers,
+      tiktokFollowers,
+      facebookFollowers,
+      douyinFollowers,
+      totalFollowers,
+      approvedAt,
+      ...card
+    }): DeckRow => {
       const counts = { youtubeFollowers, instagramFollowers, tiktokFollowers, facebookFollowers, douyinFollowers };
       const moves = channelMoves({ ...card, ...counts, totalFollowers }, now, then);
       return {
         ...card,
+        approvedAt: approvedAt?.toISOString() ?? null,
         followers: cardFollowers(counts),
         total: Number(totalFollowers),
         gain: joinMoves(moves, COUNTED_PLACES)?.gain ?? null,

@@ -62,10 +62,18 @@ const columnTitle = cn(label, "text-gold-soft");
    once more in the serif, large and faint, along the foot. It rises
    1.75rem over the foot of the page above; every page ends with at least
    that much padding or picture. Paper on sky-deep measures 11.2:1, and
-   6.4:1 at 70%. */
+   6.4:1 at 70%.
+
+   Never the browser's scroll anchor: when the creators directory adds
+   cards (components/creators/more-on-scroll.tsx) while someone has
+   scrolled on into the footer, the cards push the footer down into view
+   rather than the page holding the footer still and hiding them above. */
 export function SiteFooter() {
   return (
-    <footer data-header-tone="dark" className="relative z-10 -mt-7 overflow-hidden bg-sky-deep text-paper">
+    <footer
+      data-header-tone="dark"
+      className="relative z-10 -mt-7 overflow-hidden bg-sky-deep text-paper [overflow-anchor:none]"
+    >
       <div className="mx-auto w-full max-w-6xl px-5 pt-16 sm:px-6 lg:pt-24">
         <div className="grid gap-12 sm:grid-cols-2 md:grid-cols-[1.6fr_1fr_1.3fr] md:gap-8">
           {/* Brand: full row on tablet so Explore and Contact pair up below it

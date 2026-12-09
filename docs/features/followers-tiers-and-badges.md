@@ -118,26 +118,48 @@ a card wears the most important that applies; the back lists them all.
 - **Until there are two readings** nobody has a growth badge.
 - **YouTube's rounding** shows here: a channel of 1.5 million moves in
   steps of 10,000, so it can be a top gainer in a week it crosses one.
+- **Said on the home page.** Under the week's cards, "How the badges are
+  chosen" puts the spotlight's, the rising stars' and the top gainers'
+  rules into words (`BADGE_RULES` in `lib/creators.ts`). The words are
+  built from `SPOTLIGHT_BELOW`, `BADGE_TOP` and `RISING_FROM`, so changing
+  a number changes what the page says.
 
 ## The directory
 
-Every approved card, at `/creators`, twenty at first and twelve more (on
-a phone) or twenty more (from `lg`) each time "Show more creators" is
-pressed. The search, the filters, the order and how many are shown are all
-in the URL (`creatorsView` in `lib/creators.ts`), so a view can be shared.
+Every approved card, at `/creators`, twenty at first and then twelve more
+(on a phone) or twenty more (from `lg`) each time the foot of the list
+scrolls within a screen of view (`components/creators/more-on-scroll.tsx`).
+The search, the filters, the order and how many are shown are all in the
+URL (`creatorsView` in `lib/creators.ts`), so a view can be shared; a load
+replaces the history entry rather than adding one. Neither the list's foot
+nor the site footer is a scroll anchor (`overflow-anchor: none`), so cards
+that arrive while someone has scrolled into the footer come into view.
+Without scripts a "Show more creators" link does the same.
 
 | Order (`?sort=`) | Cards in this order |
 | --- | --- |
-| This week (default) | The day's spotlight, the rising stars, the top gainers, the new creators, then every tier from Gold down, each led by whoever grew most for their size |
+| This week (default) | The week's picks (below), then the rest of the rising stars, the top gainers and the new creators, then every tier from Gold down, each led by whoever grew most for their size |
 | Most followed (`followed`) | Followers now, the plain ranking |
 | Rising stars (`rising`) | Growth as a share, then everyone else by followers |
 | Top gainers (`gainers`) | Followers gained, then everyone else by followers |
-| Newest (`newest`) | The week each was first counted, newest first |
+| Newest (`newest`) | When each card was last approved (`reviewed_at`), latest first; a team card is approved as it is made |
 
-Filters: name (`q`), `tier`, `channel` (counted there) and `country`. In
-the default order with nothing filtered the spotlight is set large, two
-columns by two rows beside the rising stars. The home page shows the
-first five cards of "This week" the same way.
+Filters: name (`q`), `tier`, `channel` (counted there) and `country`.
+
+**The week's picks.** In the default order with nothing filtered, the
+directory opens with a few creators of each kind, each kind under its
+own heading (`WEEK_PICKS` in `lib/creators.ts`): the day's spotlight and
+the newest card side by side, then the 2 most followed, 2 rising stars
+and 2 top gainers. That is two full rows of four from `md` and four rows
+of two below it (three to a row would leave gaps, so the picks skip it).
+The newest is the card approved most lately, as in the Newest order; a
+creator's own card approved again after a change counts as approved then.
+Nobody is picked twice: someone already shown under an earlier heading
+gives their place to the next of the later kind, so the top gainers shown
+are often not the week's two biggest, who tend to be among the most
+followed. A card under a badge's heading wears that badge on its front.
+Everyone else follows under "More creators". The home page shows the
+picks alone.
 
 **The deck is cached for an hour** (`lib/creator-deck.ts`, tag
 `creator-deck`), since every view reads every approved card and two weeks

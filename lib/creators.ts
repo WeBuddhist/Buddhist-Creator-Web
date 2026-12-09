@@ -1,5 +1,6 @@
 import { CARD_PATH, COUNTED_SOCIALS, type CardSocial, type CountedSocial } from "@/lib/creator-card";
-import { TIERS, type Badge, type Tier } from "@/lib/creator-tiers";
+import { BADGE_TOP, SPOTLIGHT_BELOW, TIERS, type Badge, type Tier } from "@/lib/creator-tiers";
+import { formatCount } from "@/lib/format";
 
 /* The creators page: its copy, the card every creator has, and how the
    directory of cards is being looked at. The search, the filters, the
@@ -43,6 +44,55 @@ export const RANK_PLACES: readonly RankPlace[] = ["all", ...COUNTED_SOCIALS.map(
 export const GROWTH_SOCIALS: readonly CountedSocial[] = COUNTED_SOCIALS.map(({ value }) => value).filter(
   (value) => value !== "douyin",
 );
+
+/** Names as a sentence lists them: "YouTube, Instagram and TikTok". */
+const listed = (names: readonly string[]) =>
+  names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? "");
+
+const placeName = (value: CountedSocial) => COUNTED_SOCIALS.find((social) => social.value === value)!.label;
+
+/* How the week's spotlight, rising stars and top gainers are chosen, in
+   words, for the home page. Written from the same numbers the deck gives
+   them out by (lib/creator-deck.ts), so the words cannot drift from it. */
+export const BADGE_RULES = {
+  title: "How the badges are chosen",
+  badges: [
+    {
+      value: "spotlight",
+      rule: `One creator with fewer than ${formatCount(SPOTLIGHT_BELOW)} followers, picked at random each day, so smaller creators are seen too.`,
+    },
+    {
+      value: "rising",
+      rule: `The ${BADGE_TOP} creators who grew the most since last week as a share of their followers. Only creators with ${formatCount(RISING_FROM)} followers or more can be one.`,
+    },
+    {
+      value: "gainer",
+      rule: `The ${BADGE_TOP} creators who gained the most followers since last week, whatever their size.`,
+    },
+  ] satisfies readonly { value: Badge; rule: string }[],
+  note: `Followers are counted every week on ${listed(GROWTH_SOCIALS.map(placeName))}, and growth compares this week's count with last week's. Douyin is counted every three months, so it is left out of growth.`,
+} as const;
+
+/* The head of "This week", on the home page and at the top of the
+   directory: a few creators of each kind, each kind under its own
+   heading. The day's spotlight and the creator approved most lately
+   stand side by side, then two of each of the rest. A creator stands in
+   the first kind they are picked for, and the next of a later kind takes
+   their place there. The counts are the columns a kind spans (one or
+   two), and add up to two full rows of four. The spotlight picks one
+   creator a day, so its count stays 1. */
+export type WeekPick = "spotlight" | "newest" | "followed" | "rising" | "gainer";
+
+export const WEEK_PICKS = [
+  { value: "spotlight", title: "Spotlight", count: 1 },
+  { value: "newest", title: "Newest", count: 1 },
+  { value: "followed", title: "Most followed", count: 2 },
+  { value: "rising", title: "Rising stars", count: 2 },
+  { value: "gainer", title: "Top gainers", count: 2 },
+] as const satisfies readonly { value: WeekPick; title: string; count: 1 | 2 }[];
+
+/** One kind of the week's picks, as the browser gets it. */
+export type PickGroup = { value: WeekPick; cards: DeckCard[] };
 
 /* ---------------------------------------------------------------------- */
 /* The card                                                                */
@@ -102,8 +152,6 @@ export const CREATOR_CARD = {
   edit: "Edit your card",
   complete: "Complete your card",
   share: "Share",
-  open: "Open card page",
-  close: "Close card",
 } as const;
 
 /* ---------------------------------------------------------------------- */
@@ -125,8 +173,9 @@ export const CREATOR_SORTS = [
 
 export type CreatorSort = (typeof CREATOR_SORTS)[number]["value"];
 
-/** How many cards the directory opens on, and how many more each "Show
-    more" brings: fewer on a phone, where they stand two to a row. */
+/** How many cards the directory opens on, and how many more it loads each
+    time its foot scrolls into view: fewer on a phone, where they stand
+    two to a row. */
 export const DIRECTORY_FIRST = 20;
 export const DIRECTORY_MORE = { narrow: 12, wide: 20 } as const;
 /** No view shows more than this many, whatever its URL asks. */
@@ -199,7 +248,9 @@ export const CREATORS_DIRECTORY = {
     action: "Create your creator card",
     note: "Share the Dharma on your own channel? Tell us who you are and what you make. Our team reads every card.",
   },
-  hint: "Open a card to see the creator's channels, then turn it over.",
+  hint: "Click or tap a card to turn it over to the creator's channels.",
+  /** Over everyone after the week's picks. */
+  rest: "More creators",
   search: "Search by name",
   sort: "Order",
   tier: "Tier",
@@ -208,7 +259,9 @@ export const CREATORS_DIRECTORY = {
   all: "All",
   allCountries: "All countries",
   clear: "Clear filters",
+  /** Where scripts do not run, so the cards cannot load as they scroll in. */
   more: "Show more creators",
+  loading: "Loading more creators…",
   empty: {
     title: "No creators here yet",
     description: "Creator cards appear here once our team has approved them.",
@@ -219,7 +272,7 @@ export const CREATORS_DIRECTORY = {
   },
 } as const;
 
-/* On the home page: the first cards of "This week", and the way on to the
+/* On the home page: the week's picks (WEEK_PICKS), and the way on to the
    rest; under them the invitation to a creator who has no card. */
 export const CREATORS_SHOWCASE = {
   eyebrow: "Creators",
@@ -227,8 +280,6 @@ export const CREATORS_SHOWCASE = {
   description:
     "Every creator has a card. Its colour comes from their followers: gold, silver, bronze and white. Its badge says who is growing this week, whatever their size.",
   all: "See all creators",
-  /** How many cards it shows: the spotlight, large, and four beside it. */
-  size: 5,
   invite: {
     eyebrow: "For creators",
     title: "Not on the list yet?",
