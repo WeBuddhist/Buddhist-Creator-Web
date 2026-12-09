@@ -78,16 +78,20 @@ twenty cards at once.
   middle; the name, the line about their work, a button for each channel,
   and at the foot "Claim and complete" (a card nobody owns), "Edit your
   card" (its owner) or "Claimed by the creator", with Share beside it.
-- **Turning:** a press on the front turns it in 0.6 seconds and a button
-  on the back turns it back; the side turned away is hidden half way
+- **Turning:** a press on the front turns it in 0.6 seconds, and a press
+  on the back (outside its links and buttons) or the arrow at its top
+  turns it back; the side turned away is hidden half way
   through and inert, so its text is never seen mirrored and never reached
   by the keyboard. Focus follows to the other side. With reduced motion
   the turn is a fade.
 - **Lean:** with a mouse the card leans toward the pointer and the seal's
   foil shows its colours; with reduced motion it keeps still.
-- **In the directory** a card shows its front, and a press opens it larger:
-  a sheet from the foot of a phone's screen, a dialog in the middle of a
-  wider one (`components/creators/card-deck.tsx`), where it turns over.
+- **In the directory** a card shows its front, and a click or a tap turns
+  it over; resting the pointer on it does nothing. One card is turned at a
+  time: turning another turns back the one turned before it
+  (`components/creators/card-deck.tsx`). Nothing opens over the page, and
+  the directory does not link to a card's own page; its address is what
+  Share copies or shares.
 
 ## Sharing a card
 
