@@ -39,6 +39,22 @@ One file per email in `lib/emails/`: `accepted.ts`, `rejected.ts`,
 change its `version`**. The version is stored with every send, so the
 ledger shows which wording each person got.
 
+A paragraph is a string, and a line break in it is kept. Besides plain
+paragraphs an email can have (`EmailBlock` in `lib/emails/layout.ts`):
+
+- **Bold words:** a list in place of the string,
+  `["Please enter ", { bold: "“Donation”" }, " as the payment remark."]`.
+- **A section heading:** `{ heading: "PAYMENT DETAILS" }`.
+- **A link** on its own line: `{ link: { label, href } }`.
+- **A picture beside text:**
+  `{ picture: { src, alt, width, height }, beside: [ … ] }`. On a phone
+  the picture moves under the text. The accepted email shows the UPI QR
+  code this way.
+
+A picture's file goes in `public/emails/`. Mail services fetch it from the
+live site, so it only shows once it is deployed. That includes test sends
+from a laptop, which use the live site's copy.
+
 ## Awards
 
 An award's name, description, the fields its form asks for and last year's
