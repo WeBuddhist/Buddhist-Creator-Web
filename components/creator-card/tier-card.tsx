@@ -187,7 +187,7 @@ export function TierCardFace({ card, className }: { card: DeckCard; className?: 
       )}
 
       {counted.length > 0 && (
-        // From 12rem, where there is room; clear of the turn mark in the corner.
+        // From 12rem, where there is room.
         <ul className="relative mt-auto hidden flex-wrap justify-center gap-[0.375em] px-[1.75em] pt-[1em] @min-[12rem]:flex">
           {counted.map(({ place: where, label: site, followers }) => {
             const PlaceIcon = SOCIAL_ICON[where];
@@ -203,12 +203,6 @@ export function TierCardFace({ card, className }: { card: DeckCard; className?: 
           })}
         </ul>
       )}
-      {/* That it turns over. */}
-      <ArrowClockwiseIcon
-        aria-hidden
-        weight="bold"
-        className="absolute right-[1em] bottom-[1em] hidden size-[1.125em] text-ink/45 @min-[12rem]:block"
-      />
     </div>
   );
 }
@@ -276,9 +270,10 @@ const away = "invisible motion-reduce:opacity-0";
 /** The card that turns over. `own` is for the creator's own card, which
     offers its owner the form instead of a claim.
 
-    A click or a tap on the front turns it over; the back's arrow, or a
-    press anywhere on the back outside its links and buttons, turns it
-    back. Hovering does nothing. The card keeps which side is up itself,
+    A click or a tap on the front turns it over; a press anywhere on the
+    back outside its links and buttons turns it back. Neither side shows a
+    turn mark: the back's arrow in the corner, for the keyboard, appears
+    only when it has the keyboard's focus. Hovering does nothing. The card keeps which side is up itself,
     unless it is given `turned` and `onTurn`: the directory's grid does,
     so that turning one card turns back the one turned before it. */
 export function TierCard({
@@ -379,7 +374,8 @@ function TierCardBack({
         type="button"
         onClick={onTurnBack}
         aria-label={CREATOR_CARD.flipBack}
-        className="absolute top-[0.75em] right-[0.75em] z-[1] flex size-11 cursor-pointer items-center justify-center rounded-full text-white/85 transition-[background-color] duration-150 ease-hover hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        // Unseen but by the keyboard: a mouse or a finger turns the card back by pressing it anywhere.
+        className="absolute top-[0.75em] right-[0.75em] z-[1] flex size-11 cursor-pointer items-center justify-center rounded-full text-white/85 opacity-0 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
       >
         <ArrowClockwiseIcon aria-hidden weight="bold" className="size-5 -scale-x-100" />
       </button>

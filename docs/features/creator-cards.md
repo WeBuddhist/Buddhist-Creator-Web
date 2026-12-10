@@ -79,8 +79,9 @@ twenty cards at once.
   and at the foot "Claim and complete" (a card nobody owns), "Edit your
   card" (its owner) or "Claimed by the creator", with Share beside it.
 - **Turning:** a press on the front turns it in 0.6 seconds, and a press
-  on the back (outside its links and buttons) or the arrow at its top
-  turns it back; the side turned away is hidden half way
+  on the back (outside its links and buttons) turns it back. Neither side
+  shows a turn mark; the back has an arrow at its top for the keyboard,
+  unseen until it has the keyboard's focus. The side turned away is hidden half way
   through and inert, so its text is never seen mirrored and never reached
   by the keyboard. Focus follows to the other side. With reduced motion
   the turn is a fade.
