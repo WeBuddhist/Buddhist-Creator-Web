@@ -9,7 +9,7 @@ import collaboratorShechenWide from "@/public/collaborator/collaborator-shechen-
 import collaboratorKhyentseFoundationTrimmed from "@/public/collaborator/collaborator-khyentse-foundation-trimmed.webp";
 import collaboratorIndrajalaWide from "@/public/collaborator/collaborator-indrajala-wide.webp";
 import collaboratorOpenpecha from "@/public/collaborator/collaborator-openpecha.webp";
-import collaboratorSherab from "@/public/collaborator/collaborator-sherab.webp";
+import collaboratorWebuddhist from "@/public/collaborator/collaborator-webuddhist.webp";
 import collaboratorDharmaduta from "@/public/collaborator/collaborator-dharmaduta.webp";
 import collaboratorTibetanNunsProject from "@/public/collaborator/collaborator-tibetan-nuns-project.webp";
 import collaboratorBuddhaEducationalFoundation from "@/public/collaborator/collaborator-buddha-educational-foundation.webp";
@@ -96,7 +96,7 @@ export const PARTNER = {
     { name: "Khyentse Foundation", logo: collaboratorKhyentseFoundationTrimmed, href: null },
     { name: "Indrajala", logo: collaboratorIndrajalaWide, href: null },
     { name: "OpenPecha Trust", logo: collaboratorOpenpecha, href: "https://openpecha.org/" },
-    { name: "Sherab", logo: collaboratorSherab, href: "https://www.sherab.org" },
+    { name: "WeBuddhist", logo: collaboratorWebuddhist, href: "https://webuddhist.com" },
     { name: "Dharmaduta", logo: collaboratorDharmaduta, href: "https://dharmaduta.in/" },
     { name: "Tibetan Nuns Project", logo: collaboratorTibetanNunsProject, href: "https://tnp.org/" },
     { name: "The Corporate Body of the Buddha Educational Foundation", logo: collaboratorBuddhaEducationalFoundation, href: "https://www.budaedu.org/" },
