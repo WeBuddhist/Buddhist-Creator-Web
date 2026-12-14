@@ -53,11 +53,15 @@ export function ReviewActions({
   const review = useMutation({ mutationFn: (data: FormData) => settled(reviewCardAction(data)) });
   const pending = review.isPending;
   const saved = review.data?.ok ?? false;
+  // An approval also reads the card's followers, which takes a moment.
+  const approving = review.variables?.get("status") === "approved" && status !== "approved";
   const message = pending
-    ? "Saving…"
+    ? approving
+      ? "Approving and counting followers…"
+      : "Saving…"
     : review.data
       ? review.data.ok
-        ? `Saved at ${formatDateTime(review.data.at)}.`
+        ? [`Saved at ${formatDateTime(review.data.at)}.`, review.data.counted].filter(Boolean).join(" ")
         : review.data.message
       : null;
 

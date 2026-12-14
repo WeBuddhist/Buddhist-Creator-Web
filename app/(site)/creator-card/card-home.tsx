@@ -184,12 +184,10 @@ export function CardHomeView({ home, notice }: { home: CardHome; notice?: ReactN
             </p>
             <Actions>
               {counted ? (
-                <>
-                  <ShareCard cardId={home.view.id} name={home.view.displayName} whose="own" />
-                  <Button size="pill" variant="outline" nativeButton={false} render={<Link href={RANKING_HREF} />}>
-                    {CARD_HOME.boardFirst}
-                  </Button>
-                </>
+                // Nothing to share yet: the card has no page until it is counted.
+                <Button size="pill" variant="outline" nativeButton={false} render={<Link href={RANKING_HREF} />}>
+                  {CARD_HOME.boardFirst}
+                </Button>
               ) : (
                 <EditButton primary>{CARD_HOME.edit}</EditButton>
               )}

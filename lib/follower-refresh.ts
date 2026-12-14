@@ -26,10 +26,17 @@ import { fetchYoutubeChannel, fetchYoutubeChannels, YOUTUBE_IDS_PER_REQUEST } fr
    It is run every day (app/api/cron/follower-refresh). On the first run
    of a week (a Monday, UTC) every weekly link is due, and on the first
    run of a Douyin month every Douyin link; on the others only what is new
-   since, and what failed and is tried again. So a card has its figures
-   within a day of being approved, whatever the place, and a week's
-   readings are all taken as near its start as they can be, which is what
-   makes one week comparable with the next.
+   since, and what failed and is tried again. So a week's readings are all
+   taken as near its start as they can be, which is what makes one week
+   comparable with the next.
+
+   A card's first reading does not wait for that run: its links are read
+   as an admin approves it (readCardLinks, from the review's action), since
+   a card with no figure is not shown to the public. What could not be read
+   then is still due, and the daily run takes it within a day. The two
+   never ask for the same link twice: a link the approval read is done for
+   its week, and a run that starts while a card is being read leaves that
+   card alone.
 
    A link is due when its latest row is of another link, or was taken
    before the present reading began (readingSince), or failed more than
@@ -95,7 +102,12 @@ export type RefreshResult = {
   stopped: string[];
 };
 
-const running = globalThis as unknown as { __followerRefresh?: boolean };
+const running = globalThis as unknown as {
+  __followerRefresh?: boolean;
+  /** The cards readCardLinks is reading at the moment, and the reading. */
+  __cardsBeingRead?: Map<string, Promise<unknown>>;
+};
+const cardsBeingRead = () => (running.__cardsBeingRead ??= new Map());
 
 /** Read the links that are due, for about `budgetMs`, and say what is
     left. Null when a run is already going in this process. */
@@ -134,13 +146,20 @@ async function refresh(
   const deadline = started.getTime() + budgetMs;
   const inTime = () => now().getTime() < deadline;
 
+  /* The cards being read on their own, when this run looked at the tables
+     and once it had: what the tables said of them may be out of date. */
+  const taken = new Set(cardsBeingRead().keys());
   const [links, checks, channelIds] = await Promise.all([
     listCountedLinks(),
     listLatestChecks(),
     knownAccountIds("youtube"),
   ]);
   const latest = new Map(checks.map((check) => [`${check.cardId} ${check.platform}`, check]));
-  const due = links.filter((link) => isDue(link, latest.get(`${link.cardId} ${link.platform}`), started, rereadBefore));
+  for (const cardId of cardsBeingRead().keys()) taken.add(cardId);
+  const due = links.filter(
+    (link) =>
+      !taken.has(link.cardId) && isDue(link, latest.get(`${link.cardId} ${link.platform}`), started, rereadBefore),
+  );
 
   const result: RefreshResult = { checked: 0, ok: 0, failed: 0, remaining: due.length, stopped: [] };
   const keep = async (link: CountedLink, reading: FollowerReading) => {
@@ -217,13 +236,33 @@ export type CardLinkReading = {
 
 /** Read the links of one approved card that are not read for now yet:
     the ones just added or changed, and any whose reading failed. It is
-    what the dashboard does when an admin saves a card, so a new channel
-    has its count at once rather than at the next daily run. A link read
-    already this week (this quarter, on Douyin) is left alone, so saving a
-    card twice costs nothing more. */
+    what the dashboard does when an admin approves a creator's card, or
+    saves one of the team's, so the card has its count at once rather than
+    at the next daily run. A link read already this week (this quarter, on
+    Douyin) is left alone, so approving or saving a card twice costs
+    nothing more; and a second call for a card that is still being read
+    waits for the first, then finds its links done. */
 export async function readCardLinks(
   cardId: string,
   options: { now?: () => Date; sources?: FollowerSources } = {},
+): Promise<CardLinkReading[]> {
+  const cards = cardsBeingRead();
+  const before = cards.get(cardId);
+  const reading = (async () => {
+    await before?.catch(() => {});
+    return readDueLinks(cardId, options);
+  })();
+  cards.set(cardId, reading);
+  try {
+    return await reading;
+  } finally {
+    if (cards.get(cardId) === reading) cards.delete(cardId);
+  }
+}
+
+async function readDueLinks(
+  cardId: string,
+  options: { now?: () => Date; sources?: FollowerSources },
 ): Promise<CardLinkReading[]> {
   const now = options.now ?? (() => new Date());
   const sources = options.sources ?? SOURCES;

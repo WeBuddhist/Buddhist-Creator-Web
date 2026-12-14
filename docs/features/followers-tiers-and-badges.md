@@ -29,8 +29,7 @@ token. The work is in `lib/follower-refresh.ts`.
 - **Other days** read only links added since and attempts that failed.
 - **One call works for about a minute** and replies with how many links are
   left. The workflow calls again, up to ten times, until none are.
-- **Only approved cards are read**, since a reading costs a credit. A newly
-  approved card's links are read within a day.
+- **Only approved cards are read**, since a reading costs a credit.
 - **A link that cannot be read keeps the count it had** and shows at
   `/admin/creator-cards/followers`: an account that is gone, a hidden
   count, a personal Facebook profile.
@@ -40,6 +39,24 @@ token. The work is in `lib/follower-refresh.ts`.
   read.
 
 The workflow's logs are public, so the endpoint answers with totals only.
+
+### The first reading, on approval
+
+A card's followers are read as an admin approves it (`readCardLinks`, from
+`reviewCardAction`), not at the next daily run, because a card is public
+only once it has a figure. What could not be read then (a service down, no
+credits) stays due, and the daily run tries it.
+
+No link is paid for twice:
+
+- only the review that takes a card from not approved to approved reads it.
+  That is settled under a lock on the card, so two approvals at once, or
+  pressing Approve again, read nothing more;
+- a link already read this week (this quarter for Douyin) is left alone, so
+  undoing a review and approving again costs nothing;
+- a daily run that starts while a card is being read leaves that card out.
+  This one is kept in the server's memory, so it holds for one instance of
+  the site.
 
 ### A full reading by hand
 
@@ -126,7 +143,7 @@ a card wears the most important that applies; the back lists them all.
 
 ## The directory
 
-Every approved card, at `/creators`, twenty at first and then twelve more
+Every public card (approved, and counted), at `/creators`, twenty at first and then twelve more
 (on a phone) or twenty more (from `lg`) each time the foot of the list
 scrolls within a screen of view (`components/creators/more-on-scroll.tsx`).
 The search, the filters, the order and how many are shown are all in the
@@ -162,7 +179,7 @@ Everyone else follows under "More creators". The home page shows the
 picks alone.
 
 **The deck is cached for an hour** (`lib/creator-deck.ts`, tag
-`creator-deck`), since every view reads every approved card and two weeks
+`creator-deck`), since every view reads every public card and two weeks
 of readings. The follower run, a card review and a change to the team's
 cards mark it stale. Photos are signed after the cache, because their
 addresses expire. The week's change on a card is the figure now less the
@@ -196,7 +213,7 @@ On the GitHub repository, as secrets: `CRON_SECRET` (same value) and
 | The two services | `lib/youtube.ts`, `lib/socialcrawl.ts` |
 | The endpoint the schedule calls | `app/api/cron/follower-refresh/route.ts` |
 | The schedule | `.github/workflows/follower-refresh.yml` |
-| Two weeks of readings for every approved card | `deckRows` in `lib/creator-cards.ts` |
+| Two weeks of readings for every public card | `deckRows` in `lib/creator-cards.ts` |
 | A creator's own ranks | `cardStandings` in `lib/creator-cards.ts` |
 | Tiers, badges, their colours | `lib/creator-tiers.ts` |
 | Badges given out, the orders, the cache | `lib/creator-deck.ts` |

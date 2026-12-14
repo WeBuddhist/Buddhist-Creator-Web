@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { assertRole, Unauthorized } from "@/lib/auth";
 import { CARD_PATH } from "@/lib/creator-card";
@@ -8,6 +8,7 @@ import {
   CARD_STATUSES,
   CardChanged,
   CardNotFound,
+  getCard,
   reviewCard,
   reviewClaim,
   undoClaimApproval,
@@ -15,9 +16,13 @@ import {
 import { DECK_TAG } from "@/lib/creator-deck";
 import { CREATORS_PATH } from "@/lib/creators";
 import type { CreatorCardStatus } from "@/lib/db/schema";
+import { readCardLinks } from "@/lib/follower-refresh";
+import { formatCount, plural } from "@/lib/format";
+import { forLog } from "@/lib/log-error";
 
-/** What came of a review: when it was saved, or why it was not. */
-export type ReviewResult = { ok: true; at: string } | { ok: false; message: string };
+/** What came of a review: when it was saved and, for an approval, what
+    was counted; or why it was not saved. */
+export type ReviewResult = { ok: true; at: string; counted?: string } | { ok: false; message: string };
 
 const schema = z.object({
   cardId: z.uuid(),
@@ -32,7 +37,11 @@ const schema = z.object({
 
 /* Admins and superadmins review. The form calls this as a React Query
    mutation, with its own FormData. The role is checked here again: the
-   page that rendered the form is not a guard. */
+   page that rendered the form is not a guard.
+
+   The review that approves a card also has its followers read, there and
+   then: a card is public only once it has a figure, and the daily run may
+   be most of a day away. */
 export async function reviewCardAction(formData: FormData): Promise<ReviewResult> {
   let actor;
   try {
@@ -49,8 +58,9 @@ export async function reviewCardAction(formData: FormData): Promise<ReviewResult
   });
   if (!parsed.success) return { ok: false, message: "That review could not be read." };
 
+  let approvedNow;
   try {
-    await reviewCard({ ...parsed.data, actorId: actor.id });
+    ({ approvedNow } = await reviewCard({ ...parsed.data, actorId: actor.id }));
   } catch (error) {
     if (error instanceof CardChanged) {
       // Show the reviewer the version that is there now.
@@ -63,12 +73,34 @@ export async function reviewCardAction(formData: FormData): Promise<ReviewResult
     if (error instanceof CardNotFound) return { ok: false, message: "That card no longer exists." };
     throw error;
   }
+  const counted = approvedNow ? await countCard(parsed.data.cardId) : undefined;
   revalidatePath("/admin/creator-cards", "layout");
   // The creator's own page shows where the card stands.
   revalidatePath(CARD_PATH);
-  // An approval, or one taken back, changes which cards the deck holds.
-  revalidateTag(DECK_TAG, "max");
-  return { ok: true, at: new Date().toISOString() };
+  // An approval, or one taken back, changes which cards the deck holds. The
+  // deck is dealt again on the next visit, not the one after it: the
+  // reviewer is told the card is public, and goes to look.
+  updateTag(DECK_TAG);
+  return { ok: true, at: new Date().toISOString(), counted };
+}
+
+/* Read the followers of a card that has just been approved, and say what
+   the card has now. Nothing here undoes the approval: what could not be
+   read is left for the daily run, and the card's page says the card is
+   not public yet. */
+async function countCard(cardId: string): Promise<string | undefined> {
+  try {
+    // One link's fault leaves the figures the others brought.
+    await readCardLinks(cardId).catch((error) => {
+      console.error("[card-review] could not read the counts", forLog(error));
+    });
+    const followers = Number((await getCard(cardId))?.totalFollowers ?? 0);
+    if (followers <= 0) return undefined;
+    return `The card is public, with ${formatCount(followers)} ${plural(followers, "follower", "followers")}.`;
+  } catch (error) {
+    console.error("[card-review] could not look the card up again", forLog(error));
+    return undefined;
+  }
 }
 
 const claimSchema = z.object({

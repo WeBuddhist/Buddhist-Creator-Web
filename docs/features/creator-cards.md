@@ -5,12 +5,20 @@ a photo, display name, country, whether they create as a monastic, lay
 practitioner, organization or teacher, the languages they publish in, the
 kinds of content they make, one line about their work, and their links.
 
-Approved cards are public in the directory at `/creators`, each as a
-collectible card whose tier comes from its followers and whose badge says
-how its week went (see
+A card is public once it is approved **and** at least one of its channels
+has been counted (`listed` in `lib/creator-cards.ts`). Public cards are in
+the directory at `/creators`, each as a collectible card whose tier comes
+from its followers and whose badge says how its week went (see
 [Follower counts, tiers and badges](followers-tiers-and-badges.md)).
-Every approved card also has a page of its own, `/creators/<card id>`,
+Every public card also has a page of its own, `/creators/<card id>`,
 which is the link it is shared by.
+
+Followers are read as a card is approved, so the two usually come together
+(see [The first reading](followers-tiers-and-badges.md#the-first-reading-on-approval)).
+A card with only a website or X link, or whose accounts cannot be read, has
+no figure and stays out. Its admin page says so, and so does the creator's
+own page. A figure stays through a later reading that fails, so a listed
+card does not drop out.
 
 There are two kinds of card:
 
@@ -78,6 +86,13 @@ twenty cards at once.
   middle; the name, the line about their work, a button for each channel,
   and at the foot "Claim and complete" (a card nobody owns), "Edit your
   card" (its owner) or "Claimed by the creator", with Share beside it.
+- **On a narrow card** (two stand side by side on a phone, about 170 pixels
+  each) the back's buttons, icons and words shrink with the card from their
+  size on a 16rem one, down to a button of 24px and words of 11px. Size a
+  new button there with `control` in `tier-card.tsx`, never in `rem`: it
+  would not shrink. When a long description needs more room the lion gets
+  smaller, and past that the back scrolls. Under 12rem the claim button says
+  only "Claim and complete"; a screen reader still hears "Is this you?".
 - **Turning:** a press on the front turns it in 0.6 seconds, and a press
   on the back (outside its links and buttons) turns it back. Neither side
   shows a turn mark; the back has an arrow at its top for the keyboard,
@@ -96,7 +111,7 @@ twenty cards at once.
 
 ## Sharing a card
 
-Any approved card can be shared from the Share button on its back, from
+Any public card can be shared from the Share button on its back, from
 its page, and from the owner's `/creator-card`
 (`components/creator-card/share-card.tsx`). The drawer shows the picture
 first. On a phone the picture button hands the file to the share sheet;

@@ -392,7 +392,7 @@ export const CARD_HOME = {
   /* Nobody has a card yet. */
   none: {
     title: "Your place among Buddhist creators starts with a card",
-    lede: "A creator card says who you are, what you make and where to find it. Once our team approves it you are in the directory, your channels are counted every week, and your followers count toward our mission.",
+    lede: "A creator card says who you are, what you make and where to find it. Once our team approves it we count your followers: that puts you in the directory, and adds them to our mission. We count them again every week.",
   },
   pending: {
     title: "Your card is with our team",
@@ -409,8 +409,8 @@ export const CARD_HOME = {
     status: "Approved",
     /* Approved, with no figure to rank it on. */
     title: "Your card is approved",
-    uncounted: "Your followers have not been counted yet. Your place shows here after our next reading.",
-    unlinked: "Add a YouTube, Instagram, TikTok, Facebook or Douyin link to your card to be counted.",
+    uncounted: "Your followers have not been counted yet. Your card joins the directory, and your place shows here, once they have been.",
+    unlinked: "Add a YouTube, Instagram, TikTok, Facebook or Douyin link to your card. A card joins the directory once we have counted its followers there.",
   },
   card: {
     label: "Your card",

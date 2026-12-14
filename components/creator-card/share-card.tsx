@@ -172,12 +172,13 @@ export function ShareCard({
           </RadioGroup>
 
           {/* The stage the picture stands on: the panel's remaining height
-              beside a wide screen, a fixed share of a phone's. The picture
-              keeps its own shape inside it, whichever is chosen. */}
+              beside a wide screen, a share of a phone's, which gives way on
+              a short one so that all of the picture shows. It keeps its own
+              shape inside, whichever is chosen. */}
           <div
             className={cn(
-              "relative shrink-0 overflow-hidden rounded-xl bg-brand-cyan/[0.06]",
-              wide ? "min-h-[20rem] flex-1" : "h-[min(54dvh,30rem)]",
+              "relative overflow-hidden rounded-xl bg-brand-cyan/[0.06]",
+              wide ? "min-h-[20rem] flex-1 shrink-0" : "h-[min(54dvh,30rem)] min-h-40 shrink",
             )}
           >
             {shown !== url && !picture.isError && (

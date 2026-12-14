@@ -309,6 +309,15 @@ async function Loaded({ params }: { params: PageProps<"/admin/creator-cards/[id]
               reviewNote={card.reviewNote}
               reviewed={reviewed}
             />
+            {/* Approved, and yet nobody can see it: say so, and why. */}
+            {card.status === "approved" && Number(card.totalFollowers) <= 0 && (
+              <p className="border-t border-border px-5 py-3 text-xs leading-[1.5] text-pretty text-muted-foreground">
+                <span className="font-medium text-foreground">Not public yet.</span>{" "}
+                {links.some(({ value }) => COUNTED_SOCIALS.some((social) => social.value === value))
+                  ? "A card is shown once its followers have been counted, and none have been yet. The daily reading tries again; the links under “What the card says” show what came of the last attempt."
+                  : "A card is shown once its followers have been counted, and this one has no YouTube, Instagram, TikTok, Facebook or Douyin link to count."}
+              </p>
+            )}
           </Section>
           <Section id="card-preview-title" title="How it will look">
             {/* The public site's own text face, so the card reads here as

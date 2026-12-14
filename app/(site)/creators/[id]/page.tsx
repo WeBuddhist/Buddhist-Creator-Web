@@ -15,7 +15,8 @@ import { cn } from "@/lib/utils";
 /* One creator's card on a page of its own: the link a card is shared by.
    The card turns over as it does in the directory, and the page's preview,
    on WhatsApp, Facebook, X and the rest, is a picture of its front
-   (./share/link). Only an approved card has a page. */
+   (./share/link). Only a card in the directory has a page: approved, and
+   with its followers counted. */
 
 /* Every card has its own address and the header reads it, so there is no
    static shell to prefetch for an unknown card: let the page block on the
