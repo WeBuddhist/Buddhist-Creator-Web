@@ -2,7 +2,7 @@
 
 import { useRef, useState, useSyncExternalStore, type PointerEvent, type ReactNode, type Ref, type TransitionEvent } from "react";
 import Link from "next/link";
-import { ArrowClockwiseIcon, CheckCircleIcon, ExportIcon, PencilSimpleIcon } from "@phosphor-icons/react";
+import { ArrowClockwiseIcon, CheckCircleIcon, CoffeeIcon, ExportIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { label } from "@/components/convention/section-heading";
 import { CardPhoto } from "@/components/creator-card/card-photo";
 import { CardSeal } from "@/components/creator-card/card-seal";
@@ -354,7 +354,25 @@ export function TierCard({
 }
 
 /* The back: our cloth and the lion, then who the card is, the line about
-   their work, their channels, and what to do with the card. */
+   their work, their channels, and what to do with the card.
+
+   Two cards stand side by side on a phone, each about 170 pixels wide, so
+   what is pressed and read here shrinks with the card too, from the size
+   it has on a 16rem card, a computer's. It stops where a finger or an eye
+   would miss it: a button is never under 24px (with the gap round it
+   pressable as well, `reach`), nor words under 11px. These lengths are in
+   cqw, hundredths of the card's width, rather than its em, since a button
+   has a type size of its own. Where a long line of words still asks for
+   more room than there is, the lion gives up its own first; past that the
+   back scrolls. */
+const backSizes = "[--control:clamp(1.5rem,17.2cqw,2.75rem)] [--control-type:clamp(0.6875rem,5.5cqw,0.875rem)]";
+/** A round button on the back, with its icon in the same proportion to it. */
+const control = "relative flex size-(--control) shrink-0 items-center justify-center rounded-full [&>svg]:size-[47.6%]";
+/** Half the gap between two buttons, on every side, presses the nearer one
+    (and the pixel of its border, which the inset is measured inside). */
+const reach = "after:absolute after:-inset-[calc(0.25em+1px)] after:rounded-full after:content-['']";
+const onCloth = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+
 function TierCardBack({
   card,
   own,
@@ -367,7 +385,7 @@ function TierCardBack({
   onTurnBack: () => void;
 }) {
   return (
-    <div className={cn(cardSide, "items-center overflow-y-auto overscroll-contain px-[1.75em] pt-[2em] pb-[1.5em] text-white")}>
+    <div className={cn(cardSide, backSizes, "items-center overflow-y-auto overscroll-contain px-[1.75em] pt-[2em] pb-[1.5em] text-white")}>
       <div aria-hidden className="card-back absolute inset-0 rounded-[inherit]" />
       <button
         ref={turnBack}
@@ -375,9 +393,9 @@ function TierCardBack({
         onClick={onTurnBack}
         aria-label={CREATOR_CARD.flipBack}
         // Unseen but by the keyboard: a mouse or a finger turns the card back by pressing it anywhere.
-        className="absolute top-[0.75em] right-[0.75em] z-[1] flex size-11 cursor-pointer items-center justify-center rounded-full text-white/85 opacity-0 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        className={cn(control, onCloth, "absolute top-[0.75em] right-[0.75em] z-[1] cursor-pointer text-white/85 opacity-0 focus-visible:opacity-100")}
       >
-        <ArrowClockwiseIcon aria-hidden weight="bold" className="size-5 -scale-x-100" />
+        <ArrowClockwiseIcon aria-hidden weight="bold" className="-scale-x-100" />
       </button>
 
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -386,13 +404,13 @@ function TierCardBack({
         alt=""
         width={530}
         height={490}
-        className="relative w-[34%] shrink-0 [filter:drop-shadow(0_0_0.75em_rgb(107_204_235/0.55))]"
+        className="relative min-h-[2em] w-[34%] object-contain [filter:drop-shadow(0_0_0.75em_rgb(107_204_235/0.55))]"
       />
-      <p className="relative mt-[1em] text-balance wrap-anywhere font-display text-[length:max(15px,1.375em)] leading-[1.2]">
+      <p className="relative mt-[1em] text-balance wrap-anywhere font-display text-[length:max(13px,1.375em)] leading-[1.2]">
         <bdi>{card.displayName}</bdi>
       </p>
       {card.tagline && (
-        <p className="relative mt-[0.5em] text-pretty wrap-anywhere text-[length:max(12px,0.875em)] leading-[1.5] text-white/85">
+        <p className="relative mt-[0.5em] text-pretty wrap-anywhere text-[length:max(clamp(11px,5.3cqw,12px),0.875em)] leading-[1.5] text-white/85 @max-[12rem]:leading-[1.4]">
           {card.tagline}
         </p>
       )}
@@ -409,9 +427,14 @@ function TierCardBack({
                   // The address was typed by the creator or our team, not checked by us.
                   rel="noopener noreferrer nofollow"
                   aria-label={`${card.displayName} on ${site} (opens in new tab)`}
-                  className="flex size-11 items-center justify-center rounded-full border border-white/45 transition-[background-color,border-color] duration-150 ease-hover hover:border-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  className={cn(
+                    control,
+                    reach,
+                    onCloth,
+                    "border border-white/45 transition-[background-color,border-color] duration-150 ease-hover hover:border-white hover:bg-white/10",
+                  )}
                 >
-                  <PlaceIcon aria-hidden className="size-5" />
+                  <PlaceIcon aria-hidden />
                 </a>
               </li>
             );
@@ -421,6 +444,22 @@ function TierCardBack({
 
       <div className="relative mt-auto flex w-full items-stretch gap-[0.5em] pt-[1.25em]">
         <CardAction card={card} own={own} />
+        {card.coffee && (
+          <a
+            href={card.coffee}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            aria-label={CREATOR_CARD.coffee(card.displayName)}
+            className={cn(
+              control,
+              reach,
+              onCloth,
+              "self-center bg-saffron text-ink transition-[background-color] duration-150 ease-hover hover:bg-gold-soft",
+            )}
+          >
+            <CoffeeIcon aria-hidden weight="bold" />
+          </a>
+        )}
         {card.verified && (
           <ShareCard
             cardId={card.id}
@@ -430,11 +469,16 @@ function TierCardBack({
               <button
                 type="button"
                 aria-label={CREATOR_CARD.share}
-                className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/60 transition-[background-color] duration-150 ease-hover hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                className={cn(
+                  control,
+                  reach,
+                  onCloth,
+                  "cursor-pointer self-center border border-white/60 transition-[background-color] duration-150 ease-hover hover:bg-white/10",
+                )}
               />
             }
           >
-            <ExportIcon aria-hidden weight="bold" className="size-5" />
+            <ExportIcon aria-hidden weight="bold" />
           </ShareCard>
         )}
       </div>
@@ -444,14 +488,23 @@ function TierCardBack({
 
 /** What the person looking can do with the card: its owner edits it (and
     is asked to finish one that has no photo or line yet); anyone may claim
-    a card nobody owns; a claimed card says so. */
+    a card nobody owns; a claimed card says so, in one word where it is
+    narrow and the creator's coffee button stands beside it. */
 function CardAction({ card, own }: { card: DeckCard; own: boolean }) {
-  const button =
-    "flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-saffron px-4 text-sm leading-[1.2] font-semibold text-ink transition-[background-color] duration-150 ease-hover hover:bg-gold-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+  const shape = "flex min-h-(--control) min-w-0 flex-1 items-center justify-center gap-[0.4em] text-[length:var(--control-type)] leading-[1.2]";
+  const button = cn(
+    shape,
+    onCloth,
+    "rounded-full bg-saffron px-[clamp(0.375rem,6.25cqw,1rem)] py-[0.15em] font-semibold text-ink transition-[background-color] duration-150 ease-hover hover:bg-gold-soft",
+  );
   if (own) {
     return (
       <Link href={CARD_EDIT_PATH} className={button}>
-        <PencilSimpleIcon aria-hidden weight="bold" className="size-4 shrink-0" />
+        <PencilSimpleIcon
+          aria-hidden
+          weight="bold"
+          className={cn("size-[1.15em] shrink-0", card.coffee && "@max-[12rem]:hidden")}
+        />
         {!card.tagline || !card.photoUrl ? CREATOR_CARD.complete : CREATOR_CARD.edit}
       </Link>
     );
@@ -461,16 +514,25 @@ function CardAction({ card, own }: { card: DeckCard; own: boolean }) {
       // Behind a sign-in: nothing to fetch ahead for a visitor.
       <Link href={claimHref(card.id)} prefetch={false} rel="nofollow" className={button}>
         <span>
-          <span className="font-medium">{CREATOR_CARD.claim.ask}</span> {CREATOR_CARD.claim.action}
+          {/* Under 12rem the button has room for what it does, not for the
+              question too; a screen reader still hears both. */}
+          <span className="font-medium @max-[12rem]:sr-only">{CREATOR_CARD.claim.ask}</span> {CREATOR_CARD.claim.action}
           <span className="sr-only"> the card for {card.displayName}</span>
         </span>
       </Link>
     );
   }
   return (
-    <p className="flex min-h-11 flex-1 items-center justify-center gap-1.5 text-sm font-medium text-white/85">
-      <CheckCircleIcon aria-hidden weight="fill" className="size-5 shrink-0 text-gold-soft" />
-      {CREATOR_CARD.claimed}
+    <p className={cn(shape, "font-medium text-white/85")}>
+      <CheckCircleIcon
+        aria-hidden
+        weight="fill"
+        className={cn("size-[1.43em] shrink-0 text-gold-soft", card.coffee && "@max-[9rem]:hidden")}
+      />
+      <span className="text-start">
+        {CREATOR_CARD.claimed.short}{" "}
+        <span className={cn(card.coffee && "@max-[12rem]:sr-only")}>{CREATOR_CARD.claimed.rest}</span>
+      </span>
     </p>
   );
 }

@@ -5,12 +5,20 @@ a photo, display name, country, whether they create as a monastic, lay
 practitioner, organization or teacher, the languages they publish in, the
 kinds of content they make, one line about their work, and their links.
 
-Approved cards are public in the directory at `/creators`, each as a
-collectible card whose tier comes from its followers and whose badge says
-how its week went (see
+A card is public once it is approved **and** at least one of its channels
+has been counted (`listed` in `lib/creator-cards.ts`). Public cards are in
+the directory at `/creators`, each as a collectible card whose tier comes
+from its followers and whose badge says how its week went (see
 [Follower counts, tiers and badges](followers-tiers-and-badges.md)).
-Every approved card also has a page of its own, `/creators/<card id>`,
+Every public card also has a page of its own, `/creators/<card id>`,
 which is the link it is shared by.
+
+Followers are read as a card is approved, so the two usually come together
+(see [The first reading](followers-tiers-and-badges.md#the-first-reading-on-approval)).
+A card with only a website or X link, or whose accounts cannot be read, has
+no figure and stays out. Its admin page says so, and so does the creator's
+own page. A figure stays through a later reading that fails, so a listed
+card does not drop out.
 
 There are two kinds of card:
 
@@ -34,7 +42,9 @@ Cancel) float at the foot of the screen.
 **Every change goes back to review**, even to an approved card, so nothing
 is approved unread. A review names the card's `revision` and is refused if
 the creator has changed the card since. Follower counts and other ranking
-data never send a card back to review; the review verifies the creator.
+data never send a card back to review; the review verifies the creator. The
+one change a creator can make with no review is turning their Buy Me a
+Coffee button on or off, or taking its link away.
 
 **The photo** is the picture from the sign-in account unless the creator
 uploads one. An upload is cropped square, scaled to 512 px and compressed
@@ -77,7 +87,16 @@ twenty cards at once.
 - **Back:** our cloth, brand cyan with the same clouds, and the lion in the
   middle; the name, the line about their work, a button for each channel,
   and at the foot "Claim and complete" (a card nobody owns), "Edit your
-  card" (its owner) or "Claimed by the creator", with Share beside it.
+  card" (its owner) or "Claimed by the creator", with Share beside it, and
+  between the two the creator's coffee button when they have one
+  ([Buy Me a Coffee](#buy-me-a-coffee)).
+- **On a narrow card** (two stand side by side on a phone, about 170 pixels
+  each) the back's buttons, icons and words shrink with the card from their
+  size on a 16rem one, down to a button of 24px and words of 11px. Size a
+  new button there with `control` in `tier-card.tsx`, never in `rem`: it
+  would not shrink. When a long description needs more room the lion gets
+  smaller, and past that the back scrolls. Under 12rem the claim button says
+  only "Claim and complete"; a screen reader still hears "Is this you?".
 - **Turning:** a press on the front turns it in 0.6 seconds, and a press
   on the back (outside its links and buttons) turns it back. Neither side
   shows a turn mark; the back has an arrow at its top for the keyboard,
@@ -94,9 +113,30 @@ twenty cards at once.
   the directory does not link to a card's own page; its address is what
   Share copies or shares.
 
+## Buy Me a Coffee
+
+The owner of a card, whether they made it or claimed it, can add their Buy
+Me a Coffee page on the card's form (`/creator-card/edit`) and choose with a
+switch whether the card shows it. A round coffee button then stands on the
+back of the card, between "Claimed by the creator" and Share, and opens
+their page in a new tab. A card nobody owns has no such button.
+
+- **The link** (`coffee_link`) must be a page at `buymeacoffee.com/name` or
+  `coff.ee/name`, the site's own short form (`isCoffeePage` in
+  `lib/creator-card.ts`). A new or changed link goes to review like the rest
+  of the card, because people are sent there to pay. The review page shows
+  it and asks the admin to check that the page is the creator's own.
+- **The switch** (`coffee_shown`) needs no review, and neither does taking
+  the link away: the card keeps its status and revision and stays in the
+  directory. While it is off the link is kept for its owner and is not sent
+  to anybody's browser.
+- **It never passes to anybody else.** Approving a claim and undoing one
+  both clear it (`NO_COFFEE` in `lib/creator-cards.ts`), so nobody is paid
+  through a card that is no longer theirs.
+
 ## Sharing a card
 
-Any approved card can be shared from the Share button on its back, from
+Any public card can be shared from the Share button on its back, from
 its page, and from the owner's `/creator-card`
 (`components/creator-card/share-card.tsx`). The drawer shows the picture
 first. On a phone the picture button hands the file to the share sheet;
@@ -184,7 +224,8 @@ so nothing changes hands until an admin approves.
    keeps the card approved, and rejects every other claim on it. From then
    on edits go to review like any other card.
 4. **Undo.** "Undo approval" on the card's admin page
-   (`undoClaimApproval`) takes the owner off. The card can be claimed
+   (`undoClaimApproval`) takes the owner off, and their Buy Me a Coffee link
+   with them. The card can be claimed
    again, the claim becomes rejected with a note, and the claims that
    approval turned away go back to waiting. If the person changed the card
    while it was theirs, it goes back to pending and out of the directory

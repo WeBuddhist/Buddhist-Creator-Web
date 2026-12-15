@@ -99,6 +99,8 @@ async function fromRow(row: CreatorCard): Promise<FormCard> {
     contentTypesOther: row.contentTypesOther,
     tagline: row.tagline,
     socials: row.socials,
+    coffeeLink: row.coffeeLink,
+    coffeeShown: row.coffeeShown,
     totalFollowers: row.totalFollowers,
     followers: cardFollowers(row),
     checks: Object.fromEntries(

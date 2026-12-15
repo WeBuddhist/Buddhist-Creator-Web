@@ -13,6 +13,7 @@ import { requireRole } from "@/lib/auth";
 import {
   CARD_CONTENT_TYPES,
   CARD_LANGUAGES,
+  COFFEE,
   COUNTED_SOCIALS,
   cardLabels,
   cardLinks,
@@ -141,6 +142,25 @@ async function Loaded({ params }: { params: PageProps<"/admin/creator-cards/[id]
     }),
   ];
   if (links.length === 0) answers.push({ label: "Links", value: null });
+  // Where the card sends people to pay: the link most worth opening.
+  if (card.coffeeLink) {
+    answers.push({
+      label: COFFEE.label,
+      value: (
+        <>
+          <a href={card.coffeeLink} target="_blank" rel="noopener noreferrer nofollow" className={link}>
+            <span className="min-w-0 wrap-anywhere">{card.coffeeLink}</span>
+            <ArrowUpRightIcon aria-hidden weight="bold" className="size-3 shrink-0 self-center text-muted-foreground" />
+            <span className="sr-only">(opens in new tab)</span>
+          </a>
+          <span className="block text-xs text-muted-foreground">
+            {card.coffeeShown ? "Shown on the card." : "Turned off by the creator, so the card does not show it."} Check
+            that the page is this creator&rsquo;s own: people pay them there.
+          </span>
+        </>
+      ),
+    });
+  }
   if (card.totalFollowers > 0) {
     answers.push({
       label: "Total followers",
@@ -309,6 +329,15 @@ async function Loaded({ params }: { params: PageProps<"/admin/creator-cards/[id]
               reviewNote={card.reviewNote}
               reviewed={reviewed}
             />
+            {/* Approved, and yet nobody can see it: say so, and why. */}
+            {card.status === "approved" && Number(card.totalFollowers) <= 0 && (
+              <p className="border-t border-border px-5 py-3 text-xs leading-[1.5] text-pretty text-muted-foreground">
+                <span className="font-medium text-foreground">Not public yet.</span>{" "}
+                {links.some(({ value }) => COUNTED_SOCIALS.some((social) => social.value === value))
+                  ? "A card is shown once its followers have been counted, and none have been yet. The daily reading tries again; the links under “What the card says” show what came of the last attempt."
+                  : "A card is shown once its followers have been counted, and this one has no YouTube, Instagram, TikTok, Facebook or Douyin link to count."}
+              </p>
+            )}
           </Section>
           <Section id="card-preview-title" title="How it will look">
             {/* The public site's own text face, so the card reads here as

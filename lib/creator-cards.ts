@@ -117,10 +117,14 @@ export async function getMyCard(userId: string): Promise<CreatorCard | null> {
 const sameEntries = (a: object, b: object) =>
   JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
 
-/* What the team reviews: everything but the follower counts. Arrays
-   compare in order, so both sides are in the order they are stored. */
+/* What the team reviews: everything but the follower counts, and whether
+   the card shows its Buy Me a Coffee link. The link itself is read, since
+   people are sent there to pay; taking it off leaves nothing to read.
+   Arrays compare in order, so both sides are in the order they are
+   stored. */
 function sameContent(card: CreatorCard, values: CardValues) {
-  const stored: CardValues = {
+  if (values.coffeeLink !== null && values.coffeeLink !== card.coffeeLink) return false;
+  const stored: Omit<CardValues, "coffeeLink" | "coffeeShown"> = {
     displayName: card.displayName,
     country: card.country ?? "",
     creatorType: card.creatorType as CardValues["creatorType"],
@@ -140,8 +144,9 @@ function sameContent(card: CreatorCard, values: CardValues) {
 }
 
 /** What a save did: made the card, sent a changed one back for review,
-    or nothing. */
-export type SubmitOutcome = "created" | "resubmitted" | "unchanged";
+    changed only what nobody has to read ("updated": the card stays where it
+    stands), or nothing. */
+export type SubmitOutcome = "created" | "resubmitted" | "updated" | "unchanged";
 
 /** What a save does about the card's photo: leave it, go back to the
     picture from the sign-in account, or take a newly uploaded one, whose
@@ -162,6 +167,10 @@ export function cardPhotoKey(userId: string, extension: string) {
     is a change like any other. Saving a card exactly as it stands changes
     nothing, so an approved card is not put back in the queue by an idle
     press of the button; a rejected one may be sent again as it is.
+
+    One part of a card is the creator's to change with no review: turning
+    their Buy Me a Coffee link on or off, or taking it away. The card keeps
+    its status and its revision, and stays in the directory.
 
     A save never carries a follower count. It only drops the count of a
     place whose link it changes, which was another account's.
@@ -199,7 +208,16 @@ export async function submitMyCard(
     const photoKey = photo.kind === "keep" ? current.photoKey : photo.kind === "replace" ? photo.key : null;
     const samePhoto = photoKey === current.photoKey;
     if (current.status !== "rejected" && samePhoto && sameContent(current, values)) {
-      return { card: current, outcome: "unchanged", replacedPhotoKey: null };
+      const { coffeeLink, coffeeShown } = values;
+      if (coffeeLink === current.coffeeLink && coffeeShown === current.coffeeShown) {
+        return { card: current, outcome: "unchanged", replacedPhotoKey: null };
+      }
+      const [card] = await tx
+        .update(creatorCards)
+        .set({ coffeeLink, coffeeShown, updatedAt: now })
+        .where(eq(creatorCards.id, current.id))
+        .returning();
+      return { card, outcome: "updated", replacedPhotoKey: null };
     }
     const [updated] = await tx
       .update(creatorCards)
@@ -233,6 +251,10 @@ export async function submitMyCard(
 
    Several people may claim one card; approving one rejects the others. A
    person can have one claim waiting, and none while they have a card. */
+
+/* A Buy Me a Coffee link is where its owner is paid, so it never passes to
+   anybody else with the card: this goes into every change of owner. */
+const NO_COFFEE = { coffeeLink: null, coffeeShown: true } as const;
 
 /** A card that can still be claimed: approved, and nobody's yet. */
 export async function getClaimableCard(id: string): Promise<CreatorCard | null> {
@@ -406,7 +428,7 @@ export async function reviewClaim(args: {
     // at the same revision. What the owner changes later goes to review.
     await tx
       .update(creatorCards)
-      .set({ userId: claim.userId, claimedAt: now, updatedAt: now })
+      .set({ userId: claim.userId, claimedAt: now, updatedAt: now, ...NO_COFFEE })
       .where(eq(creatorCards.id, cardId));
     await tx
       .update(creatorCardClaims)
@@ -439,6 +461,7 @@ export type ClaimUndoOutcome = "undone" | "not-approved" | "moved-on" | "missing
       links are not the team's and may not be the creator's, so the card
       goes back to pending, out of the directory, until an admin has read
       it. A card they never changed stays approved as the team made it.
+    - Their Buy Me a Coffee link comes off the card either way.
 
     Only a card that got its owner through a claim can be undone here. A
     card a creator made themselves is theirs. */
@@ -470,6 +493,7 @@ export async function undoClaimApproval(args: {
         userId: null,
         claimedAt: null,
         updatedAt: now,
+        ...NO_COFFEE,
         ...(edited ? { status: "pending" as const, revision: card.revision + 1, reviewedBy: null, reviewedAt: null } : {}),
       })
       .where(eq(creatorCards.id, cardId));
@@ -580,33 +604,43 @@ export async function getCard(id: string) {
 /** An admin's review: approve, reject, or take a decision back to pending.
     `revision` is the version of the card the admin was looking at. If the
     creator has changed the card since, nothing is written and CardChanged
-    is thrown, so what gets approved is what was read. */
+    is thrown, so what gets approved is what was read.
+
+    `approvedNow` is true for the review that took the card from not
+    approved to approved, which is when its followers are to be read. The
+    card is locked while that is decided, so of two approvals at once (two
+    admins, a button pressed twice) only one is told so, and approving an
+    approved card again, to change its note, is not. */
 export async function reviewCard(args: {
   cardId: string;
   actorId: string;
   status: CreatorCardStatus;
   revision: number;
   note: string | null;
-}): Promise<CreatorCard> {
+}): Promise<{ card: CreatorCard; approvedNow: boolean }> {
   const decided = args.status !== "pending";
-  const now = new Date();
-  const [updated] = await db()
-    .update(creatorCards)
-    .set({
-      status: args.status,
-      reviewNote: args.note,
-      reviewedBy: decided ? args.actorId : null,
-      reviewedAt: decided ? now : null,
-      updatedAt: now,
-    })
-    .where(and(eq(creatorCards.id, args.cardId), eq(creatorCards.revision, args.revision)))
-    .returning();
-  if (updated) return updated;
-  const exists = await db().query.creatorCards.findFirst({
-    where: eq(creatorCards.id, args.cardId),
-    columns: { id: true },
+  return db().transaction(async (tx) => {
+    const [current] = await tx
+      .select({ status: creatorCards.status, revision: creatorCards.revision })
+      .from(creatorCards)
+      .where(eq(creatorCards.id, args.cardId))
+      .for("update");
+    if (!current) throw new CardNotFound();
+    if (current.revision !== args.revision) throw new CardChanged();
+    const now = new Date();
+    const [card] = await tx
+      .update(creatorCards)
+      .set({
+        status: args.status,
+        reviewNote: args.note,
+        reviewedBy: decided ? args.actorId : null,
+        reviewedAt: decided ? now : null,
+        updatedAt: now,
+      })
+      .where(eq(creatorCards.id, args.cardId))
+      .returning();
+    return { card, approvedNow: args.status === "approved" && current.status !== "approved" };
   });
-  throw exists ? new CardChanged() : new CardNotFound();
 }
 
 /* ---------------------------------------------------------------------- */
@@ -752,10 +786,11 @@ export async function deleteTeamCard(cardId: string): Promise<{ displayName: str
 export type CountedLink = { cardId: string; platform: CountedSocial; link: string; linkKey: string };
 
 /** Every counted link there is to read: those of the approved cards,
-    which are the ones the directory lists. A card waiting for a review is
-    not read, and neither is a rejected one: a reading costs a credit, and
-    it would be thrown away if the card were turned down. Once a card is
-    approved its links are due, and the next daily run reads them. */
+    whether or not the directory lists them yet (a card with no figure is
+    waiting for one). A card waiting for a review is not read, and neither
+    is a rejected one: a reading costs a credit, and it would be thrown
+    away if the card were turned down. Once a card is approved its links
+    are due: the approval reads them, and the daily run what it could not. */
 export async function listCountedLinks(): Promise<CountedLink[]> {
   const rows = await db()
     .select({ id: creatorCards.id, socials: creatorCards.socials })
@@ -984,8 +1019,17 @@ async function lastReadingDay(): Promise<Date | null> {
   return day?.at ?? null;
 }
 
+/* What makes a card public: our team has approved it, and at least one of
+   its channels has been counted. A card is approved before anybody has
+   read its followers, and one with no figure has no tier to wear and no
+   place to hold, so it waits. Its links are read as it is approved
+   (readCardLinks in lib/follower-refresh.ts), and by the daily run if that
+   fails. A figure, once read, stays through a reading that fails, so a
+   listed card does not drop out again. */
+const listed = and(eq(creatorCards.status, "approved"), sql`${creatorCards.totalFollowers} > 0`);
+
 /** Everybody the listed creators reach, as their counts add up: the
-    followers of every approved card in all its counted places, and how
+    followers of every public card in all its counted places, and how
     many creators that is. One person who follows two creators, or one
     creator in two places, is counted twice; it is an audience, not a
     head count. */
@@ -997,7 +1041,7 @@ export async function networkAudience(): Promise<{ followers: number; creators: 
         creators: sql<number>`count(*)::int`,
       })
       .from(creatorCards)
-      .where(eq(creatorCards.status, "approved")),
+      .where(listed),
     lastReadingDay(),
   ]);
   return { followers: Number(total.followers), creators: total.creators, readAt };
@@ -1239,7 +1283,7 @@ export async function cardStandings(
 /* The deck                                                                */
 /* ---------------------------------------------------------------------- */
 
-/** An approved card as the directory deals it (lib/creator-deck.ts):
+/** A public card as the directory deals it (lib/creator-deck.ts):
     what it says, its counts, and what the week did to them. */
 export type DeckRow = {
   id: string;
@@ -1250,6 +1294,9 @@ export type DeckRow = {
   ownerPicture: string | null;
   socials: CardSocials;
   claimed: boolean;
+  /** The owner's Buy Me a Coffee page, and whether they want it shown. */
+  coffeeLink: string | null;
+  coffeeShown: boolean;
   /** When the card was last approved (`reviewed_at`), as an ISO string:
       for a card the team made, when it was made. A creator's own card is
       approved again after each change it makes. */
@@ -1272,8 +1319,8 @@ export type DeckRow = {
   newToRanking: boolean;
 };
 
-/** Every approved card, as the directory deals them, and the latest week
-    with a reading. */
+/** Every public card (`listed`), as the directory deals them, and the
+    latest week with a reading. */
 export async function deckRows(): Promise<{ rows: DeckRow[]; week: string | null }> {
   const [cards, firsts, week] = await Promise.all([
     db()
@@ -1284,11 +1331,13 @@ export async function deckRows(): Promise<{ rows: DeckRow[]; week: string | null
         photoKey: creatorCards.photoKey,
         ownerPicture: users.picture,
         claimed: sql<boolean>`${creatorCards.userId} is not null`,
+        coffeeLink: creatorCards.coffeeLink,
+        coffeeShown: creatorCards.coffeeShown,
         approvedAt: creatorCards.reviewedAt,
       })
       .from(creatorCards)
       .leftJoin(users, eq(users.id, creatorCards.userId))
-      .where(eq(creatorCards.status, "approved")),
+      .where(listed),
     db()
       .select({ cardId: creatorFollowerChecks.cardId, week: sql<string>`min(${creatorFollowerChecks.week})::text` })
       .from(creatorFollowerChecks)

@@ -31,7 +31,8 @@ import { formatDate } from "@/lib/format";
 import { forLog } from "@/lib/log-error";
 import { presignedGetUrl } from "@/lib/s3";
 
-/* The deck: every approved creator card as it is shown (DeckCard in
+/* The deck: every public creator card (approved, and with its followers
+   counted: `listed` in lib/creator-cards.ts) as it is shown (DeckCard in
    lib/creators.ts), with the tier its followers put it in, this week's
    badges and the orders the directory deals it in. Made from one read of
    the cards and two weeks of readings (deckRows in lib/creator-cards.ts).
@@ -60,7 +61,19 @@ export async function cardPhotoUrl(card: { photoKey: string | null; ownerPicture
 
 /** What a card says of itself, wherever it comes from: the deck, or a
     creator's own card that is not approved yet (lib/creator-home.ts). */
-type CardSource = Pick<DeckRow, "id" | "displayName" | "country" | "tagline" | "socials" | "followers" | "total" | "claimed">;
+type CardSource = Pick<
+  DeckRow,
+  | "id"
+  | "displayName"
+  | "country"
+  | "tagline"
+  | "socials"
+  | "followers"
+  | "total"
+  | "claimed"
+  | "coffeeLink"
+  | "coffeeShown"
+>;
 
 /** A card as the browser draws it. */
 export function cardView(
@@ -83,6 +96,8 @@ export function cardView(
       return [{ place: social.value, label: social.label, link, followers }];
     }),
     claimed: card.claimed,
+    // The browser is never given a link its owner has turned off.
+    coffee: card.claimed && card.coffeeShown ? card.coffeeLink : null,
   };
 }
 
@@ -299,7 +314,7 @@ export async function showcase() {
   return pickGroups(picks, cards);
 }
 
-/** One approved card, for its own page and its pictures, with the week
+/** One public card, for its own page and its pictures, with the week
     its badges are for; null when there is no such card in the deck. */
 export async function deckCard(id: string) {
   const { cards, week } = await today();

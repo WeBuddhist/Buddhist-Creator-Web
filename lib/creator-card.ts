@@ -140,6 +140,28 @@ export function linkFitsPlace(slug: CardSocial, link: string) {
   return URL.canParse(link) && sites.includes(siteOf(new URL(link)));
 }
 
+/* Buy Me a Coffee: the creator's page there, where people can support their
+   work. It is not one of CARD_SOCIALS: it is no place the creator
+   publishes, it does not make a card, and only a card's owner can add it. A
+   page is at buymeacoffee.com/name, or the site's own short form of the
+   same, coff.ee/name. No other site will do, since people are sent there to
+   pay. */
+export const COFFEE = {
+  label: "Buy Me a Coffee",
+  placeholder: "https://buymeacoffee.com/yourname",
+} as const;
+const COFFEE_SITES: readonly string[] = ["buymeacoffee.com", "coff.ee"];
+/* The site's own pages, which are nobody's. */
+const COFFEE_PAGES = new Set(["about", "dashboard", "explore-creators", "faq", "login", "signup"]);
+
+/** Whether a link is somebody's page on Buy Me a Coffee. */
+export function isCoffeePage(link: string) {
+  if (!URL.canParse(link)) return false;
+  const url = new URL(link);
+  const [name = ""] = url.pathname.split("/").filter(Boolean);
+  return COFFEE_SITES.includes(siteOf(url)) && /^[\w.-]+$/.test(name) && !COFFEE_PAGES.has(name.toLowerCase());
+}
+
 /** A link in the form two links are compared in: the same account written
     two ways ("https://instagram.com/Name" and
     "https://www.instagram.com/name/?hl=en") gives the same key. Follower
@@ -392,7 +414,7 @@ export const CARD_HOME = {
   /* Nobody has a card yet. */
   none: {
     title: "Your place among Buddhist creators starts with a card",
-    lede: "A creator card says who you are, what you make and where to find it. Once our team approves it you are in the directory, your channels are counted every week, and your followers count toward our mission.",
+    lede: "A creator card says who you are, what you make and where to find it. Once our team approves it we count your followers: that puts you in the directory, and adds them to our mission. We count them again every week.",
   },
   pending: {
     title: "Your card is with our team",
@@ -409,8 +431,8 @@ export const CARD_HOME = {
     status: "Approved",
     /* Approved, with no figure to rank it on. */
     title: "Your card is approved",
-    uncounted: "Your followers have not been counted yet. Your place shows here after our next reading.",
-    unlinked: "Add a YouTube, Instagram, TikTok, Facebook or Douyin link to your card to be counted.",
+    uncounted: "Your followers have not been counted yet. Your card joins the directory, and your place shows here, once they have been.",
+    unlinked: "Add a YouTube, Instagram, TikTok, Facebook or Douyin link to your card. A card joins the directory once we have counted its followers there.",
   },
   card: {
     label: "Your card",
@@ -535,6 +557,10 @@ const linksFor = (whose: "your" | "their", none: string) =>
     })
     .refine((links) => Object.keys(links).length > 0, none);
 
+const coffeeLink = optionalLink.refine((value) => value === null || isCoffeePage(value), {
+  message: `Paste the address of your ${COFFEE.label} page, like ${COFFEE.placeholder}`,
+});
+
 const unique = <T>(list: T[]) => [...new Set(list)];
 const includesOther = (list: unknown) => Array.isArray(list) && list.includes("other");
 
@@ -553,6 +579,8 @@ export const cardSchema = z
       z.string().min(1, REQUIRED).max(CARD_TAGLINE_MAX, `Keep it to one line, under ${CARD_TAGLINE_MAX} characters`),
     ),
     socials: linksFor("your", "Add at least one link, so people can find your work"),
+    coffeeLink,
+    coffeeShown: z.boolean(),
   })
   /* An "other" needs its text. These two look across fields, and zod
      skips such a check once any single field has failed, which would hold
@@ -573,6 +601,8 @@ export const cardSchema = z
     ...data,
     languagesOther: data.languages.includes("other") ? data.languagesOther : null,
     contentTypesOther: data.contentTypes.includes("other") ? data.contentTypesOther : null,
+    // With no link there is nothing to turn off, and the next one starts on.
+    coffeeShown: data.coffeeLink ? data.coffeeShown : true,
   }));
 
 export type CardValues = z.infer<typeof cardSchema>;
@@ -645,5 +675,7 @@ export function cardFormValues(formData: FormData) {
     contentTypesOther: text("contentTypesOther"),
     tagline: text("tagline"),
     socials: Object.fromEntries(CARD_SOCIALS.map(({ value }) => [value, text(`socials.${value}`)])),
+    coffeeLink: text("coffeeLink"),
+    coffeeShown: text("coffeeShown") === "on",
   };
 }

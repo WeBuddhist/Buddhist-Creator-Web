@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   description: CREATORS_PAGE.description,
 };
 
-/* The creators page: every approved creator card, dealt "This week" first
+/* The creators page: every public creator card, dealt "This week" first
    (lib/creator-deck.ts), which opens with the week's picks kind by kind,
    searchable and filtered by tier, channel and country, twenty at first
    and more as the list is scrolled. The intro and the
