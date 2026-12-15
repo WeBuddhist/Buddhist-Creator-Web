@@ -31,6 +31,7 @@ import {
   CARD_PATH,
   CARD_READING,
   CARD_SOCIALS,
+  COFFEE,
   COUNTED_SOCIALS,
   CREATOR_TYPES,
   socialLinkKey,
@@ -38,6 +39,7 @@ import {
   type CardFieldErrors,
   type CardFollowers,
   type CardSocial,
+  type CardValues,
   type CountedSocial,
 } from "@/lib/creator-card";
 import type { CreatorCardStatus, FollowerCheckStatus } from "@/lib/db/schema";
@@ -46,7 +48,7 @@ import { loginUrl } from "@/lib/login-url";
 import { sessionEnded } from "@/lib/session-ended";
 import { cn } from "@/lib/utils";
 import { submitCardAction, type CardSaveResult } from "./actions";
-import { ChipGroup, LinkField, PhotoField, Section, TaglineField } from "./card-fields";
+import { ChipGroup, CoffeeField, LinkField, PhotoField, Section, TaglineField } from "./card-fields";
 
 /** The creator's card as the page hands it over: what it says and where it
     stands. The reviewer's note comes only with a rejection. `photoUrl` is
@@ -59,13 +61,15 @@ export type FormCard = CardContent & {
   status: CreatorCardStatus;
   reviewNote: string | null;
   submittedAt: string | null;
+  coffeeLink: string | null;
+  coffeeShown: boolean;
   followers: CardFollowers;
   checks: Partial<Record<CountedSocial, { status: FollowerCheckStatus; checkedAt: string }>>;
 };
 
 /** What the fields are filled from: a stored card, or one just saved. */
 type FieldSource = Pick<
-  CardContent,
+  FormCard,
   | "displayName"
   | "country"
   | "creatorType"
@@ -75,6 +79,8 @@ type FieldSource = Pick<
   | "contentTypesOther"
   | "tagline"
   | "socials"
+  | "coffeeLink"
+  | "coffeeShown"
 >;
 
 type Values = {
@@ -87,6 +93,8 @@ type Values = {
   contentTypesOther: string;
   tagline: string;
   socials: Record<CardSocial, string>;
+  coffeeLink: string;
+  coffeeShown: boolean;
 };
 
 /** "YouTube, Instagram and TikTok". */
@@ -112,6 +120,8 @@ function toValues(card: FieldSource | null, accountName: string | null): Values 
       CardSocial,
       string
     >,
+    coffeeLink: card?.coffeeLink ?? "",
+    coffeeShown: card?.coffeeShown ?? true,
   };
 }
 
@@ -166,6 +176,7 @@ const PROBLEM_FIELDS: readonly (readonly [keyof CardFieldErrors, string])[] = [
     (social): readonly [keyof CardFieldErrors, string] => [`socials.${social.value}`, `#socials-${social.value}`],
   ),
   ["socials", `#socials-${CARD_SOCIALS[0].value}`],
+  ["coffeeLink", "#coffeeLink"],
 ];
 
 /** Says a save was refused, and takes the creator to the first answer to fix. */
@@ -195,9 +206,20 @@ function showSignedOut() {
 /** Says what a save did, as the creator arrives back on their own page,
     which shows the card as it now stands. `from` is where the card stood
     when it was sent. */
-function showSaved(outcome: SaveOutcome, from: CreatorCardStatus | null) {
+function showSaved(outcome: SaveOutcome, saved: CardValues, from: CreatorCardStatus | null) {
   if (outcome === "unchanged") {
     toast("No changes to save", { id: TOAST_ID, description: "Your card is as it was." });
+    return;
+  }
+  if (outcome === "updated") {
+    toast.success("Changes saved", {
+      id: TOAST_ID,
+      description: !saved.coffeeLink
+        ? `Your ${COFFEE.label} link is removed.`
+        : saved.coffeeShown
+          ? "The coffee button is on your card."
+          : "The coffee button is off your card. Your link is kept for when you want it back.",
+    });
     return;
   }
   // A rejected card that was sent again is a resubmission, changed or not.
@@ -271,7 +293,7 @@ export function CardForm({
         return;
       }
       // Back to the creator's own page, which the save has made anew.
-      showSaved(result.outcome, from);
+      showSaved(result.outcome, result.saved, from);
       router.push(CARD_PATH);
     },
     // The action never throws for a refused save, and a signed-out session
@@ -460,6 +482,19 @@ export function CardForm({
               <span className="font-display text-2xl leading-none tabular-nums">{formatCount(total)}</span>
             </p>
           )}
+        </Section>
+
+        <Section
+          title={COFFEE.label}
+          description={`If people can support you on ${COFFEE.label}, add your page. A coffee button then stands on the back of your card, beside Share.`}
+        >
+          <CoffeeField
+            link={values.coffeeLink}
+            onLink={(v) => set("coffeeLink", v)}
+            shown={values.coffeeShown}
+            onShown={(v) => set("coffeeShown", v)}
+            error={errors.coffeeLink?.[0]}
+          />
         </Section>
 
         {errors.form && (

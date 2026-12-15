@@ -6,6 +6,7 @@ import {
   ArrowCounterClockwiseIcon,
   CameraIcon,
   CheckIcon,
+  CoffeeIcon,
   FacebookLogoIcon,
   GlobeSimpleIcon,
   InstagramLogoIcon,
@@ -21,8 +22,9 @@ import { RequiredMark, errorText, field, readOnlyField } from "@/components/form
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { CARD_SOCIALS, CARD_TAGLINE_MAX, type CardSocial } from "@/lib/creator-card";
+import { CARD_SOCIALS, CARD_TAGLINE_MAX, COFFEE, type CardSocial } from "@/lib/creator-card";
 import type { Option } from "@/lib/registration-2027";
 import { cn } from "@/lib/utils";
 
@@ -454,6 +456,79 @@ export function LinkField({
             {audience.note}
           </p>
         )}
+      </div>
+    </div>
+  );
+}
+
+/* The creator's Buy Me a Coffee page, and whether their card shows it. The
+   link stays in its field while it is off, so turning it on again is one
+   press. With no link there is nothing to show: the switch waits, and says
+   what for. */
+export function CoffeeField({
+  link,
+  onLink,
+  shown,
+  onShown,
+  error,
+}: {
+  link: string;
+  onLink: (value: string) => void;
+  shown: boolean;
+  onShown: (value: boolean) => void;
+  error?: string;
+}) {
+  const ready = link.trim() !== "";
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex min-w-0 flex-col gap-2">
+        <Label htmlFor="coffeeLink">
+          <CoffeeIcon aria-hidden className="size-4 text-muted-foreground" />
+          {COFFEE.label} page
+        </Label>
+        <Input
+          id="coffeeLink"
+          name="coffeeLink"
+          value={link}
+          onChange={(event) => onLink(event.target.value)}
+          inputMode="url"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          autoComplete="off"
+          aria-invalid={!!error}
+          aria-describedby={error ? "coffeeLink-hint coffeeLink-error" : "coffeeLink-hint"}
+          placeholder={COFFEE.placeholder}
+          className={field}
+        />
+        <p id="coffeeLink-hint" className="text-sm leading-[1.5] text-muted-foreground">
+          A new link goes to our team for review, like the rest of your card.
+        </p>
+        {error && (
+          <p id="coffeeLink-error" className={errorText}>
+            {error}
+          </p>
+        )}
+      </div>
+      <div className="flex items-center justify-between gap-5 border-t border-border pt-5">
+        <div className="min-w-0">
+          <Label htmlFor="coffeeShown" className={cn("leading-[1.4]", ready && "cursor-pointer")}>
+            Show the coffee button on my card
+          </Label>
+          <p id="coffeeShown-hint" className="mt-1 text-pretty text-sm leading-[1.5] text-muted-foreground">
+            {ready
+              ? "Turn it on or off and save. That alone needs no review, and your card stays where it is."
+              : "Add your link to turn this on."}
+          </p>
+        </div>
+        <Switch
+          id="coffeeShown"
+          name="coffeeShown"
+          checked={ready && shown}
+          onCheckedChange={onShown}
+          disabled={!ready}
+          aria-describedby="coffeeShown-hint"
+        />
       </div>
     </div>
   );

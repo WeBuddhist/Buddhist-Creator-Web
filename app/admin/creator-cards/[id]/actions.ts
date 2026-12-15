@@ -135,6 +135,7 @@ export async function reviewClaimAction(formData: FormData): Promise<ReviewResul
   revalidatePath("/admin/creator-cards", "layout");
   // The claimant's own page shows where the claim stands, and the
   // directory stops offering a card that now has an owner.
+  updateTag(DECK_TAG);
   revalidatePath(CARD_PATH);
   revalidatePath(CREATORS_PATH);
   switch (outcome) {
@@ -183,6 +184,9 @@ export async function undoClaimAction(formData: FormData): Promise<UndoResult> {
   if (!parsed.success) return { ok: false, message: "That request could not be read." };
 
   const { outcome, edited, reopened } = await undoClaimApproval({ ...parsed.data, actorId: actor.id });
+  // What was theirs, their Buy Me a Coffee link above all, is off the card
+  // at once.
+  updateTag(DECK_TAG);
   revalidatePath("/admin/creator-cards", "layout");
   revalidatePath(CARD_PATH);
   revalidatePath(CREATORS_PATH);

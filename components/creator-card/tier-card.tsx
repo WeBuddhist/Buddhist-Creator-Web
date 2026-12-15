@@ -2,7 +2,7 @@
 
 import { useRef, useState, useSyncExternalStore, type PointerEvent, type ReactNode, type Ref, type TransitionEvent } from "react";
 import Link from "next/link";
-import { ArrowClockwiseIcon, CheckCircleIcon, ExportIcon, PencilSimpleIcon } from "@phosphor-icons/react";
+import { ArrowClockwiseIcon, CheckCircleIcon, CoffeeIcon, ExportIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { label } from "@/components/convention/section-heading";
 import { CardPhoto } from "@/components/creator-card/card-photo";
 import { CardSeal } from "@/components/creator-card/card-seal";
@@ -444,6 +444,22 @@ function TierCardBack({
 
       <div className="relative mt-auto flex w-full items-stretch gap-[0.5em] pt-[1.25em]">
         <CardAction card={card} own={own} />
+        {card.coffee && (
+          <a
+            href={card.coffee}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            aria-label={CREATOR_CARD.coffee(card.displayName)}
+            className={cn(
+              control,
+              reach,
+              onCloth,
+              "self-center bg-saffron text-ink transition-[background-color] duration-150 ease-hover hover:bg-gold-soft",
+            )}
+          >
+            <CoffeeIcon aria-hidden weight="bold" />
+          </a>
+        )}
         {card.verified && (
           <ShareCard
             cardId={card.id}
@@ -472,7 +488,8 @@ function TierCardBack({
 
 /** What the person looking can do with the card: its owner edits it (and
     is asked to finish one that has no photo or line yet); anyone may claim
-    a card nobody owns; a claimed card says so. */
+    a card nobody owns; a claimed card says so, in one word where it is
+    narrow and the creator's coffee button stands beside it. */
 function CardAction({ card, own }: { card: DeckCard; own: boolean }) {
   const shape = "flex min-h-(--control) min-w-0 flex-1 items-center justify-center gap-[0.4em] text-[length:var(--control-type)] leading-[1.2]";
   const button = cn(
@@ -483,7 +500,11 @@ function CardAction({ card, own }: { card: DeckCard; own: boolean }) {
   if (own) {
     return (
       <Link href={CARD_EDIT_PATH} className={button}>
-        <PencilSimpleIcon aria-hidden weight="bold" className="size-[1.15em] shrink-0" />
+        <PencilSimpleIcon
+          aria-hidden
+          weight="bold"
+          className={cn("size-[1.15em] shrink-0", card.coffee && "@max-[12rem]:hidden")}
+        />
         {!card.tagline || !card.photoUrl ? CREATOR_CARD.complete : CREATOR_CARD.edit}
       </Link>
     );
@@ -503,8 +524,15 @@ function CardAction({ card, own }: { card: DeckCard; own: boolean }) {
   }
   return (
     <p className={cn(shape, "font-medium text-white/85")}>
-      <CheckCircleIcon aria-hidden weight="fill" className="size-[1.43em] shrink-0 text-gold-soft" />
-      {CREATOR_CARD.claimed}
+      <CheckCircleIcon
+        aria-hidden
+        weight="fill"
+        className={cn("size-[1.43em] shrink-0 text-gold-soft", card.coffee && "@max-[9rem]:hidden")}
+      />
+      <span className="text-start">
+        {CREATOR_CARD.claimed.short}{" "}
+        <span className={cn(card.coffee && "@max-[12rem]:sr-only")}>{CREATOR_CARD.claimed.rest}</span>
+      </span>
     </p>
   );
 }

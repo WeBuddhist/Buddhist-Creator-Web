@@ -769,6 +769,7 @@ function sampleCard(name: string | null, picture: string | null): DeckCard {
     fresh: false,
     tier: "white",
     promotedFrom: null,
+    coffee: null,
     badges: [],
     channels: [],
     claimed: true,

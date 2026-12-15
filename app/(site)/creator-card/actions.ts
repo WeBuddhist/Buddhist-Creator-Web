@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { getCurrentUser } from "@/lib/auth";
 import { readCardPhoto } from "@/lib/card-photo-form";
 import {
@@ -21,6 +21,7 @@ import {
   type PhotoChange,
   type SubmitOutcome,
 } from "@/lib/creator-cards";
+import { DECK_TAG } from "@/lib/creator-deck";
 import { CREATORS_PATH } from "@/lib/creators";
 import { forLog } from "@/lib/log-error";
 import { deleteObjectQuietly, uploadBytes } from "@/lib/s3";
@@ -88,7 +89,10 @@ export async function submitCardAction(formData: FormData): Promise<CardSaveResu
   }
   if (outcome !== "unchanged") {
     revalidatePath(CARD_PATH);
-    // A changed card leaves the directory until it is approved again.
+    // A changed card leaves the directory until it is approved again, and a
+    // coffee button that was turned off leaves the card: on the next visit,
+    // not when the deck next goes stale.
+    updateTag(DECK_TAG);
     revalidatePath(CREATORS_PATH);
     revalidatePath("/admin/creator-cards", "layout");
   }

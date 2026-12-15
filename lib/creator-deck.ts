@@ -61,7 +61,19 @@ export async function cardPhotoUrl(card: { photoKey: string | null; ownerPicture
 
 /** What a card says of itself, wherever it comes from: the deck, or a
     creator's own card that is not approved yet (lib/creator-home.ts). */
-type CardSource = Pick<DeckRow, "id" | "displayName" | "country" | "tagline" | "socials" | "followers" | "total" | "claimed">;
+type CardSource = Pick<
+  DeckRow,
+  | "id"
+  | "displayName"
+  | "country"
+  | "tagline"
+  | "socials"
+  | "followers"
+  | "total"
+  | "claimed"
+  | "coffeeLink"
+  | "coffeeShown"
+>;
 
 /** A card as the browser draws it. */
 export function cardView(
@@ -84,6 +96,8 @@ export function cardView(
       return [{ place: social.value, label: social.label, link, followers }];
     }),
     claimed: card.claimed,
+    // The browser is never given a link its owner has turned off.
+    coffee: card.claimed && card.coffeeShown ? card.coffeeLink : null,
   };
 }
 

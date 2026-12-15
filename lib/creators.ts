@@ -136,6 +136,9 @@ export type DeckCard = {
   channels: CardChannel[];
   /** Somebody owns the card: its creator made it, or claimed the one our team made. */
   claimed: boolean;
+  /** The creator's Buy Me a Coffee page; null when they have none, or have
+      turned it off. */
+  coffee: string | null;
   /** Approved by our team and counted, so it is in the directory. */
   verified: boolean;
 };
@@ -148,7 +151,9 @@ export const CREATOR_CARD = {
   earnedOn: (week: string) => `week of ${week}`,
   promoted: (tier: string) => `Promoted to ${tier}`,
   claim: { ask: "Is this you?", action: "Claim and complete" },
-  claimed: "Claimed by the creator",
+  /* Two parts: a narrow card with a coffee button has room for the first. */
+  claimed: { short: "Claimed", rest: "by the creator" },
+  coffee: (name: string) => `Buy ${name} a coffee (opens in new tab)`,
   edit: "Edit your card",
   complete: "Complete your card",
   share: "Share",

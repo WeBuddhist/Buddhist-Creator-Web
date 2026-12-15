@@ -13,6 +13,7 @@ import { requireRole } from "@/lib/auth";
 import {
   CARD_CONTENT_TYPES,
   CARD_LANGUAGES,
+  COFFEE,
   COUNTED_SOCIALS,
   cardLabels,
   cardLinks,
@@ -141,6 +142,25 @@ async function Loaded({ params }: { params: PageProps<"/admin/creator-cards/[id]
     }),
   ];
   if (links.length === 0) answers.push({ label: "Links", value: null });
+  // Where the card sends people to pay: the link most worth opening.
+  if (card.coffeeLink) {
+    answers.push({
+      label: COFFEE.label,
+      value: (
+        <>
+          <a href={card.coffeeLink} target="_blank" rel="noopener noreferrer nofollow" className={link}>
+            <span className="min-w-0 wrap-anywhere">{card.coffeeLink}</span>
+            <ArrowUpRightIcon aria-hidden weight="bold" className="size-3 shrink-0 self-center text-muted-foreground" />
+            <span className="sr-only">(opens in new tab)</span>
+          </a>
+          <span className="block text-xs text-muted-foreground">
+            {card.coffeeShown ? "Shown on the card." : "Turned off by the creator, so the card does not show it."} Check
+            that the page is this creator&rsquo;s own: people pay them there.
+          </span>
+        </>
+      ),
+    });
+  }
   if (card.totalFollowers > 0) {
     answers.push({
       label: "Total followers",

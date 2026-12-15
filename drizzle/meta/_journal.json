@@ -232,6 +232,13 @@
       "when": 1796996207897,
       "tag": "0032_remove_test_application",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797229762917,
+      "tag": "0033_card_coffee_link",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,7 @@
 import { relations, sql, type SQL } from "drizzle-orm";
 import {
   bigint,
+  boolean,
   check,
   date,
   index,
@@ -288,6 +289,14 @@ export const creatorCards = pgTable(
     photoKey: text("photo_key"),
     /** The link for each place the creator publishes, keyed by its slug. */
     socials: jsonb("socials").$type<CardSocials>().default({}).notNull(),
+    /** The creator's Buy Me a Coffee page, for people to support them.
+        Only a card with an owner has one, and it is that owner's: it goes
+        when the card changes hands. A new one is reviewed, as the rest of
+        the card is. */
+    coffeeLink: text("coffee_link"),
+    /** Whether the card shows it. The owner turns this on and off as they
+        like: it moves neither `status` nor `revision`. */
+    coffeeShown: boolean("coffee_shown").default(true).notNull(),
     /* How many people follow the creator in each place a count is kept
        for (COUNTED_SOCIALS in lib/creator-card.ts): the latest figure
        read from the place itself (creator_follower_checks below), or, on
