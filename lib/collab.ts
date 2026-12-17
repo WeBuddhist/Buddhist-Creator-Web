@@ -156,6 +156,18 @@ export const PACKAGE_FORM = {
   makeChanges: "Make the changes and resubmit.",
 } as const;
 
+/** What a request is for, when it is for no package. */
+export const SOMETHING_ELSE = "Something else";
+
+/* Where a request stands, in a word. One that waits says so differently to
+   the person it waits for. */
+export const REQUEST_STATUS = {
+  sent: "Waiting",
+  accepted: "Accepted",
+  declined: "Declined",
+  withdrawn: "Withdrawn",
+} as const;
+
 /* ---------------------------------------------------------------------- */
 /* Contacts                                                                */
 /* ---------------------------------------------------------------------- */
