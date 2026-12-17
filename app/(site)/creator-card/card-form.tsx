@@ -267,6 +267,10 @@ export function CardForm({
   // its message away, rather than leaving it up until the next save.
   const [answered, setAnswered] = React.useState<ReadonlySet<string>>(NONE);
   const formRef = React.useRef<HTMLFormElement>(null);
+  // True from a good save until the creator's page has replaced this one.
+  // Next keeps a page that was left as it was, for when it is opened
+  // again, so what is over by then must not be remembered here.
+  const [leaving, startLeaving] = React.useTransition();
 
   const exists = card !== null;
   const status: CreatorCardStatus | null = card?.status ?? null;
@@ -291,7 +295,11 @@ export function CardForm({
       }
       // Back to the creator's own page, which the save has made anew.
       showSaved(result.outcome, result.saved, from);
-      router.push(CARD_PATH);
+      startLeaving(() => {
+        // The photo has been saved, so it is not sent again with the next change.
+        setPhoto(UNTOUCHED);
+        router.push(CARD_PATH);
+      });
     },
     // The action never throws for a refused save, and a signed-out session
     // is caught above; this is the request itself failing, a dropped
@@ -305,8 +313,7 @@ export function CardForm({
       }),
   });
 
-  // A good save keeps the bar busy until the creator's page replaces this one.
-  const busy = save.isPending || save.data?.ok === true;
+  const busy = save.isPending || leaving;
   const refused = save.data && !save.data.ok ? save.data.errors : null;
   const errors: CardFieldErrors = refused
     ? Object.fromEntries(Object.entries(refused).filter(([key]) => !answered.has(key)))
