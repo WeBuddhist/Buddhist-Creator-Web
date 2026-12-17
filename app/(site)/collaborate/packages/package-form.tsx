@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { FloppyDiskIcon, PaperPlaneTiltIcon } from "@phosphor-icons/react";
@@ -65,7 +65,7 @@ function showSaved(outcome: Extract<PackageSaveResult, { ok: true }>["outcome"])
 export function PackageForm({ pack, places }: { pack: FormPackage | null; places: readonly Option[] }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
-  const [values, setValues] = useState(() => ({
+  const start = () => ({
     // With one place on the card there is nothing to choose between.
     platform: pack?.platform && places.some(({ value }) => value === pack.platform)
       ? (pack.platform as string)
@@ -76,7 +76,12 @@ export function PackageForm({ pack, places }: { pack: FormPackage | null; places
     description: pack?.description ?? "",
     priceUsd: pack ? String(pack.priceUsd) : "",
     deliveryDays: pack?.deliveryDays ? String(pack.deliveryDays) : "",
-  }));
+  });
+  const [values, setValues] = useState(start);
+  // True from a good save until the list has replaced this page. Next keeps
+  // a page that was left as it was, for when it is opened again, so what
+  // is over by then must not be remembered here.
+  const [leaving, startLeaving] = useTransition();
 
   const save = useMutation({
     mutationFn: (data: FormData) => orSignedOut(savePackageAction(data)),
@@ -85,13 +90,16 @@ export function PackageForm({ pack, places }: { pack: FormPackage | null; places
       else if (!result.ok) showProblems(formRef.current, result.errors);
       else {
         showSaved(result.outcome);
-        router.push(PACKAGES_PATH);
+        startLeaving(() => {
+          // The next new package starts from an empty form.
+          if (!pack) setValues(start());
+          router.push(PACKAGES_PATH);
+        });
       }
     },
     onError: () => toastUnreachable("Could not save"),
   });
-  // A good save keeps the bar busy until the list replaces this page.
-  const busy = save.isPending || save.data?.ok === true;
+  const busy = save.isPending || leaving;
   const { errors, answer, reset } = useFormErrors<PackageField>(
     save.data && "errors" in save.data ? save.data.errors : null,
   );

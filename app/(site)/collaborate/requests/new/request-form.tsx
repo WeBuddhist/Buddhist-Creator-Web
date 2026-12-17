@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { PaperPlaneTiltIcon } from "@phosphor-icons/react";
@@ -76,6 +76,9 @@ export function RequestForm({
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [values, setValues] = useState<Values>({ ...about, message: "", budgetUsd: "", neededBy: "" });
+  // True from a good send until the request has replaced this page, and not
+  // kept after that: see the package form.
+  const [leaving, startLeaving] = useTransition();
 
   const send = useMutation({
     mutationFn: (data: FormData) => orSignedOut(sendRequestAction(data)),
@@ -84,15 +87,18 @@ export function RequestForm({
       else if (!result.ok) showProblems(formRef.current, result.errors);
       else {
         toast.success(REQUEST_FORM.sent.title, { id: TOAST_ID, description: REQUEST_FORM.sent.body(creatorName) });
-        // In place of the form: going back to it would only say that a
-        // request is waiting.
-        router.replace(requestHref(result.id));
+        startLeaving(() => {
+          // Another request to this creator says who is asking, and no more.
+          setValues((previous) => ({ ...previous, message: "", budgetUsd: "", neededBy: "" }));
+          // In place of the form: going back to it would only say that a
+          // request is waiting.
+          router.replace(requestHref(result.id));
+        });
       }
     },
     onError: () => toastUnreachable("Could not send"),
   });
-  // A good send keeps the bar busy until the request replaces this page.
-  const busy = send.isPending || send.data?.ok === true;
+  const busy = send.isPending || leaving;
   const { errors, answer, reset } = useFormErrors<RequestField>(
     send.data && "errors" in send.data ? send.data.errors : null,
   );

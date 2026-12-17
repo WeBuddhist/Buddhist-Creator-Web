@@ -109,6 +109,13 @@ tried once and at once.
 form builds its own `FormData` in `onSubmit` and passes it to the mutation.
 See `components/form/form-helpers.ts`.
 
+**A form forgets that it was sent.** Next keeps the last few pages somebody
+left, hidden and with their state, and shows them again as they were. A
+form that stays busy because its mutation succeeded is still busy then, and
+cannot be sent a second time. Leave a page inside `useTransition`, and use
+its pending flag for the time until the next page is there, as
+`app/(site)/collaborate/packages/package-form.tsx` does.
+
 **A failed request is checked for an ended session.** `lib/session-ended.ts`
 asks `/auth/profile` to tell an ended session from a lost connection, so
 the form can say which.
