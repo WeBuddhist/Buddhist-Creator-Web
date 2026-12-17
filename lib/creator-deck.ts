@@ -4,7 +4,8 @@ import { unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { countryCode } from "@/lib/countries";
-import { CARD_SOCIALS } from "@/lib/creator-card";
+import { offeredPackages, type OfferedPackage } from "@/lib/collab-packages";
+import { CARD_SOCIALS, type CardSocial } from "@/lib/creator-card";
 import { deckRows, getMyCard, weekBefore, type DeckRow } from "@/lib/creator-cards";
 import {
   BADGES,
@@ -35,11 +36,14 @@ import { presignedGetUrl } from "@/lib/s3";
    counted: `listed` in lib/creator-cards.ts) as it is shown (DeckCard in
    lib/creators.ts), with the tier its followers put it in, this week's
    badges and the orders the directory deals it in. Made from one read of
-   the cards and two weeks of readings (deckRows in lib/creator-cards.ts).
+   the cards and two weeks of readings (deckRows in lib/creator-cards.ts),
+   with the packages each creator offers to businesses, which are public
+   only beside their card (lib/collab-packages.ts).
 
    The directory, the home page, a creator's page and the header's pages
    all read it, and the reading changes once a week, so it is kept for an
-   hour (DECK_TAG marks it stale sooner after a reading or an approval).
+   hour (DECK_TAG marks it stale sooner after a reading, an approval or a
+   change to a package).
    The spotlight is picked by the day, so the day is part of what is kept.
    Photo addresses expire, so they are signed afterwards, outside the
    cache, and only for the cards a page shows. */
@@ -78,7 +82,10 @@ type CardSource = Pick<
 /** A card as the browser draws it. */
 export function cardView(
   card: CardSource,
-  extra: Pick<DeckCard, "photoUrl" | "gain" | "rank" | "climbed" | "fresh" | "badges" | "promotedFrom" | "verified">,
+  extra: Pick<
+    DeckCard,
+    "photoUrl" | "gain" | "rank" | "climbed" | "fresh" | "badges" | "promotedFrom" | "packages" | "verified"
+  >,
 ): DeckCard {
   return {
     ...extra,
@@ -102,7 +109,13 @@ export function cardView(
 }
 
 /** A card of the deck, before its photo is signed. */
-type Dealt = { row: DeckRow; rank: number | null; badges: Badge[]; promotedFrom: Tier | null };
+type Dealt = {
+  row: DeckRow;
+  rank: number | null;
+  badges: Badge[];
+  promotedFrom: Tier | null;
+  packages: OfferedPackage[];
+};
 
 /** A number for each card that `day` shuffles, the same all that day
     (FNV-1a over the card's id and the day). */
@@ -128,7 +141,9 @@ async function deck(day: string) {
   "use cache";
   cacheLife("hours");
   cacheTag(DECK_TAG);
-  const { rows, week } = await deckRows();
+  const [{ rows, week }, offers] = await Promise.all([deckRows(), offeredPackages()]);
+  const packages = new Map<string, OfferedPackage[]>();
+  for (const { cardId, pack } of offers) packages.set(cardId, [...(packages.get(cardId) ?? []), pack]);
 
   const rising = rows
     .filter((row) => row.growth && row.growth.gain > 0 && row.growth.before >= RISING_FROM)
@@ -190,6 +205,7 @@ async function deck(day: string) {
           rank: ranks.get(row.id) ?? null,
           badges: BADGES.filter(({ value }) => holders[value].has(row.id)).map(({ value }) => value),
           promotedFrom: isPromotion(before, tier) ? before : null,
+          packages: packages.get(row.id) ?? [],
         },
       ];
     }),
@@ -232,7 +248,7 @@ async function today() {
   return deck(new Date().toISOString().slice(0, 10));
 }
 
-async function shown({ row, rank, badges, promotedFrom }: Dealt): Promise<DeckCard> {
+async function shown({ row, rank, badges, promotedFrom, packages }: Dealt): Promise<DeckCard> {
   return cardView(row, {
     photoUrl: await cardPhotoUrl(row),
     gain: row.gain,
@@ -241,6 +257,7 @@ async function shown({ row, rank, badges, promotedFrom }: Dealt): Promise<DeckCa
     fresh: rank !== null && row.newToRanking,
     badges,
     promotedFrom,
+    packages: packages.length,
     verified: true,
   });
 }
@@ -315,11 +332,38 @@ export async function showcase() {
 }
 
 /** One public card, for its own page and its pictures, with the week
-    its badges are for; null when there is no such card in the deck. */
+    its badges are for and the packages its creator offers; null when there
+    is no such card in the deck. */
 export async function deckCard(id: string) {
   const { cards, week } = await today();
   const dealt = cards.get(id);
-  return dealt ? { card: await shown(dealt), week } : null;
+  return dealt ? { card: await shown(dealt), week, packages: dealt.packages } : null;
+}
+
+/** A creator who is open to work, with what they offer. */
+export type OpenCreator = { card: DeckCard; packages: OfferedPackage[] };
+
+/** The creators with packages, in this week's order, and the places their
+    packages are for, in the order the card lists places. With a `place`,
+    only the creators with a package for it, and only those packages. */
+export async function openToWork(place: CardSocial | null) {
+  const { cards, orders } = await today();
+  const open = orders.week.map((id) => cards.get(id)!).filter((dealt) => dealt.packages.length > 0);
+  const creators = open
+    .map((dealt) => ({
+      dealt,
+      packages: place ? dealt.packages.filter((pack) => pack.platform === place) : dealt.packages,
+    }))
+    .filter(({ packages }) => packages.length > 0);
+  return {
+    creators: await Promise.all(
+      creators.map(async ({ dealt, packages }): Promise<OpenCreator> => ({ card: await shown(dealt), packages })),
+    ),
+    total: open.length,
+    places: CARD_SOCIALS.filter(({ value }) =>
+      open.some((dealt) => dealt.packages.some((pack) => pack.platform === value)),
+    ).map(({ value, label }) => ({ value, label })),
+  };
 }
 
 /** The approved card of the person looking, so their own card offers them

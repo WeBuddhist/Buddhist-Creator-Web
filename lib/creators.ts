@@ -139,6 +139,8 @@ export type DeckCard = {
   /** The creator's Buy Me a Coffee page; null when they have none, or have
       turned it off. */
   coffee: string | null;
+  /** How many packages the creator offers to businesses (lib/collab.ts). */
+  packages: number;
   /** Approved by our team and counted, so it is in the directory. */
   verified: boolean;
 };
@@ -153,6 +155,7 @@ export const CREATOR_CARD = {
   claim: { ask: "Is this you?", action: "Claim and complete" },
   /* Two parts: a narrow card with a coffee button has room for the first. */
   claimed: { short: "Claimed", rest: "by the creator" },
+  work: { action: "Work with me", about: (name: string) => `See the packages ${name} offers` },
   coffee: (name: string) => `Buy ${name} a coffee (opens in new tab)`,
   edit: "Edit your card",
   complete: "Complete your card",

@@ -499,16 +499,16 @@ const CHOOSE = "Choose at least one";
 const slugs = <T extends readonly Option[]>(options: T) =>
   options.map((option) => option.value) as [T[number]["value"], ...T[number]["value"][]];
 
-/* One line of text as the card prints it: no line breaks, no runs of
-   spaces. Postgres refuses a NUL in text. */
-const line = z.string().transform((value) => value.replaceAll("\0", "").replace(/\s+/g, " ").trim());
+/** One line of text as the card prints it: no line breaks, no runs of
+    spaces. Postgres refuses a NUL in text. */
+export const line = z.string().transform((value) => value.replaceAll("\0", "").replace(/\s+/g, " ").trim());
 const optionalLine = (max: number) =>
   line.pipe(z.string().max(max, `Keep this under ${max} characters`)).transform((value) => value || null);
 
-/* A link as people paste it: "instagram.com/name" is as good as the full
-   address, so a missing scheme is added rather than refused. Only http and
-   https get through, since these links are shown on the card. */
-const optionalLink = z
+/** A link as people paste it: "instagram.com/name" is as good as the full
+    address, so a missing scheme is added rather than refused. Only http and
+    https get through, since these links are shown on the card. */
+export const optionalLink = z
   .string()
   .trim()
   .max(LINK_MAX, "This link is too long")

@@ -15,7 +15,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { CardSocials, CountedSocial } from "@/lib/creator-card";
+import type { CardSocial, CardSocials, CountedSocial } from "@/lib/creator-card";
 import type { PlatformLinks } from "@/lib/registration-2027";
 
 /* Who may do what. `member` is everyone who has signed in; `admin` reviews
@@ -56,6 +56,16 @@ export const creatorCardStatus = pgEnum("creator_card_status", ["pending", "appr
    changes hands: pending → approved | rejected. A decision is final; a
    person whose claim was rejected may send another. */
 export const cardClaimStatus = pgEnum("card_claim_status", ["pending", "approved", "rejected"]);
+
+/* A creator's package is read by the team before anybody can ask for it:
+   pending → approved | rejected. As with a card, a changed package goes
+   back to pending. */
+export const collabPackageStatus = pgEnum("collab_package_status", ["pending", "approved", "rejected"]);
+
+/* A request from a business to a creator: sent → accepted | declined (the
+   creator's answer) | withdrawn (the business took it back). All three are
+   final. The team does not decide on requests. */
+export const collabRequestStatus = pgEnum("collab_request_status", ["sent", "accepted", "declined", "withdrawn"]);
 
 /* What came of reading one account's follower count. `ok` has a figure.
    `not_found`: there is no account at the link. `unreadable`: there is
@@ -434,6 +444,144 @@ export const creatorFollowerChecks = pgTable(
   ],
 );
 
+/* Collaborations (app/(site)/collaborate): what creators offer to make for
+   a business, and what businesses ask them for. No money passes through
+   the site, and no messages: a package shows its price, and once a creator
+   has accepted a request the two sides settle the rest between themselves.
+
+   A package belongs to the person, not to their card. It is public while
+   it is approved, switched on, and its owner's card is in the directory
+   with a link to the package's place (lib/collab-packages.ts), so a claim
+   that is undone or a card that goes back to review takes the packages
+   down with nothing to write here. The limits repeat lib/collab.ts. */
+export const collabPackages = pgTable(
+  "collab_packages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** The creator offering it. */
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Where it is published: a CARD_SOCIALS slug from lib/creator-card.ts. */
+    platform: text("platform").$type<CardSocial>().notNull(),
+    /** What the business gets, in a line: "One Instagram reel". */
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    /** Whole US dollars. */
+    priceUsd: integer("price_usd").notNull(),
+    /** Days from agreeing to delivery. Null when the creator names none. */
+    deliveryDays: integer("delivery_days"),
+    status: collabPackageStatus("status").default("pending").notNull(),
+    /** Counts the versions of the package. A review, and a request, names
+        the version it read, and is refused if the package has moved on. */
+    revision: integer("revision").default(1).notNull(),
+    /** Whether the creator is offering it now. They turn this on and off as
+        they like: it moves neither `status` nor `revision`. */
+    active: boolean("active").default(true).notNull(),
+    // Review. The note is for the creator: they see it with a rejection.
+    reviewNote: text("review_note"),
+    reviewedBy: uuid("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    /** When this version was sent for review. */
+    submittedAt: timestamp("submitted_at", { withTimezone: true }).defaultNow().notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    index("collab_packages_user_idx").on(table.userId, table.createdAt),
+    index("collab_packages_status_idx").on(table.status, table.submittedAt),
+    check("collab_packages_title_check", sql`char_length(${table.title}) between 1 and 80`),
+    check("collab_packages_description_check", sql`char_length(${table.description}) between 1 and 500`),
+    check("collab_packages_price_check", sql`${table.priceUsd} between 1 and 100000`),
+    check("collab_packages_delivery_check", sql`${table.deliveryDays} between 1 and 365`),
+  ],
+);
+
+/* A business's request to a creator, for one of their packages or for
+   something else (`packageId` null and no package title). It keeps its own
+   copy of what was asked for, so it reads the same after the package
+   changes or goes.
+
+   Each side's email and phone are private to them until the creator
+   accepts. The business gives theirs with the request, and the creator's
+   are written by accepting and at no other time: the check below holds
+   that in the table, and lib/collab-requests.ts decides who is sent what. */
+export const collabRequests = pgTable(
+  "collab_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    businessUserId: uuid("business_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    creatorUserId: uuid("creator_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    packageId: uuid("package_id").references(() => collabPackages.id, { onDelete: "set null" }),
+
+    // As they stood when the request was sent. The last three are null
+    // when the business asked for something other than a package.
+    creatorName: text("creator_name").notNull(),
+    packageTitle: text("package_title"),
+    packagePlatform: text("package_platform").$type<CardSocial>(),
+    packagePriceUsd: integer("package_price_usd"),
+
+    businessName: text("business_name").notNull(),
+    website: text("website"),
+    message: text("message").notNull(),
+    /** Whole US dollars. Only on a request that names no package. */
+    budgetUsd: integer("budget_usd"),
+    /** The day the business needs it by, if there is one. */
+    neededBy: date("needed_by", { mode: "string" }),
+
+    businessEmail: text("business_email"),
+    /** With its country code, as typed: "+91 98765 43210". */
+    businessPhone: text("business_phone"),
+    /** Whether that number is on WhatsApp. */
+    businessWhatsapp: boolean("business_whatsapp").default(false).notNull(),
+
+    status: collabRequestStatus("status").default("sent").notNull(),
+    /** A word from the creator with their answer. */
+    replyNote: text("reply_note"),
+    /** When the creator answered, or the business took it back. */
+    respondedAt: timestamp("responded_at", { withTimezone: true }),
+    creatorEmail: text("creator_email"),
+    creatorPhone: text("creator_phone"),
+    creatorWhatsapp: boolean("creator_whatsapp").default(false).notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    // One request waiting between the same two people, which also settles
+    // two presses of the button.
+    uniqueIndex("collab_requests_sent_pair_idx")
+      .on(table.businessUserId, table.creatorUserId)
+      .where(sql`${table.status} = 'sent'`),
+    index("collab_requests_business_idx").on(table.businessUserId, table.createdAt),
+    index("collab_requests_creator_idx").on(table.creatorUserId, table.createdAt),
+    index("collab_requests_status_idx").on(table.status, table.createdAt),
+    check("collab_requests_people_check", sql`${table.businessUserId} <> ${table.creatorUserId}`),
+    check(
+      "collab_requests_package_check",
+      sql`num_nulls(${table.packageTitle}, ${table.packagePlatform}, ${table.packagePriceUsd}) in (0, 3) and (${table.packageTitle} is null or ${table.budgetUsd} is null)`,
+    ),
+    check("collab_requests_business_name_check", sql`char_length(${table.businessName}) between 1 and 120`),
+    check("collab_requests_website_check", sql`char_length(${table.website}) between 1 and 1000`),
+    check("collab_requests_message_check", sql`char_length(${table.message}) between 1 and 2000`),
+    check("collab_requests_budget_check", sql`${table.budgetUsd} between 1 and 1000000`),
+    check("collab_requests_reply_note_check", sql`char_length(${table.replyNote}) between 1 and 1000`),
+    // The business can always be reached; the creator's details are there
+    // exactly when they accepted.
+    check("collab_requests_business_contact_check", sql`num_nonnulls(${table.businessEmail}, ${table.businessPhone}) > 0`),
+    check(
+      "collab_requests_creator_contact_check",
+      sql`(${table.status} = 'accepted') = (num_nonnulls(${table.creatorEmail}, ${table.creatorPhone}) > 0)`,
+    ),
+    check(
+      "collab_requests_whatsapp_check",
+      sql`(not ${table.businessWhatsapp} or ${table.businessPhone} is not null) and (not ${table.creatorWhatsapp} or ${table.creatorPhone} is not null)`,
+    ),
+    check("collab_requests_responded_check", sql`(${table.status} = 'sent') = (${table.respondedAt} is null)`),
+  ],
+);
+
 /* Nominations for the convention awards (app/(site)/convention/2027/awards).
    A signed-in person fills in one ballot a year: who they are, and for each
    award they choose, the one person they put forward. The rule "one person
@@ -521,6 +669,16 @@ export const creatorCardClaimsRelations = relations(creatorCardClaims, ({ one })
   reviewer: one(users, { fields: [creatorCardClaims.reviewedBy], references: [users.id] }),
 }));
 
+export const collabPackagesRelations = relations(collabPackages, ({ one }) => ({
+  user: one(users, { fields: [collabPackages.userId], references: [users.id] }),
+  reviewer: one(users, { fields: [collabPackages.reviewedBy], references: [users.id] }),
+}));
+
+export const collabRequestsRelations = relations(collabRequests, ({ one }) => ({
+  business: one(users, { fields: [collabRequests.businessUserId], references: [users.id] }),
+  creator: one(users, { fields: [collabRequests.creatorUserId], references: [users.id] }),
+}));
+
 export const applicationsRelations = relations(applications, ({ one, many }) => ({
   user: one(users, { fields: [applications.userId], references: [users.id] }),
   decider: one(users, { fields: [applications.decidedBy], references: [users.id] }),
@@ -568,5 +726,9 @@ export type CreatorCardClaim = typeof creatorCardClaims.$inferSelect;
 export type CardClaimStatus = CreatorCardClaim["status"];
 export type CreatorFollowerCheck = typeof creatorFollowerChecks.$inferSelect;
 export type FollowerCheckStatus = CreatorFollowerCheck["status"];
+export type CollabPackage = typeof collabPackages.$inferSelect;
+export type CollabPackageStatus = CollabPackage["status"];
+export type CollabRequest = typeof collabRequests.$inferSelect;
+export type CollabRequestStatus = CollabRequest["status"];
 export type NominationBallot = typeof nominationBallots.$inferSelect;
 export type Nomination = typeof nominations.$inferSelect;
