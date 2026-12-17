@@ -16,6 +16,10 @@ export const DIRECTORY_ID = "directory";
 /** A creator's own page: their card, with a link of its own to share. */
 export const creatorHref = (cardId: string) => `${CREATORS_PATH}/${cardId}`;
 
+/** The packages on a creator's own page, and the way straight to them. */
+export const PACKAGES_ID = "packages";
+export const creatorPackagesHref = (cardId: string) => `${creatorHref(cardId)}#${PACKAGES_ID}`;
+
 /** Where claiming a card starts: the creator card page, which asks for a
     sign-in first and comes back with the card still named. */
 export const claimHref = (cardId: string) => `${CARD_PATH}?claim=${cardId}`;

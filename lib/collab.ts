@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { CARD_SOCIALS, line, optionalLink, type CardSocial } from "@/lib/creator-card";
-import { creatorHref } from "@/lib/creators";
 import { plural } from "@/lib/format";
 import { labelFor } from "@/lib/registration-2027";
 
@@ -24,10 +23,6 @@ const NEW_REQUEST_PATH = "/collaborate/requests/new";
 
 export const packageHref = (id: string) => `${PACKAGES_PATH}/${id}`;
 export const requestHref = (id: string) => `${REQUESTS_PATH}/${id}`;
-
-/** The id of the packages on a creator's page. */
-export const PACKAGES_ID = "packages";
-export const creatorPackagesHref = (cardId: string) => `${creatorHref(cardId)}#${PACKAGES_ID}`;
 
 /** The request form for one creator: for a package of theirs, or, with
     none named, for something else. */
@@ -75,6 +70,91 @@ const day = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "U
 
 /** A day kept with no time of its own ("2027-01-31"), in words. */
 export const formatDay = (value: string) => day.format(new Date(`${value}T00:00:00Z`));
+
+/* What the signed-in pages say (app/(site)/collaborate). */
+export const COLLAB = {
+  eyebrow: "Collaborations",
+  nav: {
+    requests: "Requests",
+    waiting: (count: number) => `Requests (${count} waiting)`,
+    packages: "Packages",
+  },
+  readyIn: (days: number) => `Ready in ${daysCount(days)}`,
+  contact: {
+    email: "Email",
+    phone: "Phone",
+    phoneHint: "With the country code.",
+    whatsapp: "This number is on WhatsApp",
+    whatsappWaits: "Add a phone number to turn this on.",
+  },
+} as const;
+
+export const PACKAGES = {
+  title: "Your packages",
+  intro: "What you offer to make for a business, and your price. Our team reads each package before it is public.",
+  loading: "Loading your packages…",
+  add: "Add a package",
+  edit: "Edit",
+  resubmit: "Edit and resubmit",
+  full: `You have ${PACKAGES_MAX} packages, the most one creator can offer. Delete one to add another.`,
+  open: "Open to requests",
+  empty: {
+    title: "No packages yet",
+    body: "A package is one thing you make, for a set price: “One Instagram reel, $100”.",
+  },
+  noCard: {
+    title: "Start with your creator card",
+    body: "Businesses find you by your card, so you need one before you can offer packages.",
+    action: "Create your creator card",
+  },
+  cardWaits: "Your packages are public once your creator card is in the directory.",
+  cardLink: "See where your card stands",
+  /* Where a package stands, in a word. */
+  states: {
+    pending: "In review",
+    rejected: "Not approved",
+    public: "Public",
+    off: "Off",
+    hidden: "Not shown",
+  },
+  noLink: (place: string) => `Your card has no ${place} link, so this package is not shown.`,
+  note: "A note from our team:",
+  remove: {
+    title: (title: string) => `Delete “${title}”?`,
+    description: "You can’t undo this. Requests already sent for it stay where they are.",
+    keep: "Keep package",
+    confirm: "Delete package",
+    done: "Package deleted",
+  },
+} as const;
+
+export const PACKAGE_FORM = {
+  newTitle: "Add a package",
+  editTitle: "Edit package",
+  back: "All packages",
+  about: "The package",
+  platform: "Where will you publish it?",
+  platformHint: "The places on your creator card.",
+  title: "Title",
+  titleHint: "What the business gets.",
+  titleExample: "One Instagram reel",
+  description: "What is included",
+  descriptionExample: "A 60-second video about your project, filmed and edited by me, with a link in my bio for a week.",
+  price: "Price",
+  priceHint: "In US dollars. You and the business arrange the payment yourselves.",
+  days: "Days until it is ready",
+  daysHint: "Leave it empty if it depends.",
+  submit: "Submit for review",
+  save: "Save changes",
+  resubmit: "Resubmit for review",
+  /* At the end of the bar: what the button will lead to. */
+  teamReads: "Our team reads it first",
+  goesToReview: "Changes go to our team for review",
+  approved: "This package is approved. A changed package goes back to our team, and is not public until it is approved again.",
+  pending: "This package is with our team. Saving a change sends the changed package for review in its place.",
+  rejected: "This package was not approved yet.",
+  makeChanges: "Make the changes and resubmit.",
+} as const;
 
 /* ---------------------------------------------------------------------- */
 /* Contacts                                                                */

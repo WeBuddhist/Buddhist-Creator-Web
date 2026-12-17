@@ -26,6 +26,7 @@ import {
   cardLabels,
   creatorTypeLabel,
 } from "@/lib/creator-card";
+import { PACKAGES_PATH, REQUESTS_PATH } from "@/lib/collab";
 import { nextBand, type CardHome, type HomeChannel, type HomeNetwork } from "@/lib/creator-home";
 import { creatorsHref, type DeckCard } from "@/lib/creators";
 import type { CreatorCardStatus } from "@/lib/db/schema";
@@ -128,7 +129,16 @@ function EditButton({ primary = false, children }: { primary?: boolean; children
 /* A creator with a card                                                   */
 /* ---------------------------------------------------------------------- */
 
-export function CardHomeView({ home, notice }: { home: CardHome; notice?: ReactNode }) {
+export function CardHomeView({
+  home,
+  notice,
+  work,
+}: {
+  home: CardHome;
+  notice?: ReactNode;
+  /** The creator's packages, and the requests waiting for their answer. */
+  work: { packages: number; waiting: number };
+}) {
   const { status, standing } = home;
   const ranked = status === "approved" && standing !== null;
   const counted = home.channels.some((channel) => channel.audience);
@@ -233,11 +243,31 @@ export function CardHomeView({ home, notice }: { home: CardHome; notice?: ReactN
             </Actions>
           </>
         )}
+        {(status === "approved" || work.packages > 0 || work.waiting > 0) && <WorkLine {...work} />}
       </Opening>
 
       <Channels home={home} />
       {ranked && home.bands && <Bands home={home} bands={home.bands} />}
     </>
+  );
+}
+
+/* One quiet line to the creator's work with businesses: the requests that
+   wait for an answer first, then their packages. */
+function WorkLine({ packages, waiting }: { packages: number; waiting: number }) {
+  const { text, link, href } =
+    waiting > 0
+      ? { ...CARD_HOME.work.waiting(waiting), href: REQUESTS_PATH }
+      : packages > 0
+        ? { ...CARD_HOME.work.packages(packages), href: PACKAGES_PATH }
+        : { ...CARD_HOME.work.none, href: PACKAGES_PATH };
+  return (
+    <p className="mt-6 text-pretty text-base leading-[1.6] text-muted-foreground">
+      {text}{" "}
+      <Link href={href} className={inlineLink}>
+        {link}
+      </Link>
+    </p>
   );
 }
 

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { isCountry } from "@/lib/countries";
-import { formatCount } from "@/lib/format";
+import { formatCount, plural } from "@/lib/format";
 import { CONTENT_TOPICS, isWebLink, labelFor, type Option } from "@/lib/registration-2027";
 
 /* The creator card: its copy, its option lists and the schema that
@@ -441,6 +441,18 @@ export const CARD_HOME = {
     details: "On your card",
     creates: "Creates",
     languages: "Publishes in",
+  },
+  /* The way to the creator's work with businesses. */
+  work: {
+    none: { text: "Businesses can ask you for work, at your price.", link: "Add a package" },
+    packages: (count: number) => ({
+      text: `You offer ${count} ${plural(count, "package", "packages")} to businesses.`,
+      link: "Manage your packages",
+    }),
+    waiting: (count: number) => ({
+      text: `${count} ${plural(count, "request is", "requests are")} waiting for your answer.`,
+      link: plural(count, "Read the request", "Read the requests"),
+    }),
   },
   mission: {
     label: "Our mission",

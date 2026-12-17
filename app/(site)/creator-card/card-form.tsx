@@ -4,13 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
-import {
-  CheckCircleIcon,
-  ClockIcon,
-  FloppyDiskIcon,
-  PaperPlaneTiltIcon,
-  WarningCircleIcon,
-} from "@phosphor-icons/react";
+import { FloppyDiskIcon, PaperPlaneTiltIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import {
   framedCard,
@@ -18,8 +12,11 @@ import {
   primaryButton,
 } from "@/components/convention/section-heading";
 import type { PreparedPhoto } from "@/components/creator-card/photo";
+import { Banner, BannerNote, type BannerTone } from "@/components/form/banner";
+import { ChipGroup } from "@/components/form/chip-group";
 import { PlaceField, TextField, errorText } from "@/components/form/fields";
 import { goToField, publishBarHeight } from "@/components/form/form-helpers";
+import { Section } from "@/components/form/section";
 import { Button } from "@/components/ui/button";
 import { COUNTRIES, isCountry, suggestCountries } from "@/lib/countries";
 import {
@@ -48,7 +45,7 @@ import { loginUrl } from "@/lib/login-url";
 import { sessionEnded } from "@/lib/session-ended";
 import { cn } from "@/lib/utils";
 import { submitCardAction, type CardSaveResult } from "./actions";
-import { ChipGroup, CoffeeField, LinkField, PhotoField, Section, TaglineField } from "./card-fields";
+import { CoffeeField, LinkField, PhotoField, TaglineField } from "./card-fields";
 
 /** The creator's card as the page hands it over: what it says and where it
     stands. The reviewer's note comes only with a rejection. `photoUrl` is
@@ -570,34 +567,28 @@ function BarStatus({ pending, exists }: { pending: boolean; exists: boolean }) {
    card that was sent back it carries our team's note, which is what the
    creator is here to answer. */
 function StatusBanner({ status, reviewNote }: { status: CreatorCardStatus | null; reviewNote: string | null }) {
-  let tone = "border-border bg-card text-muted-foreground";
-  let icon: React.ReactNode = null;
+  let tone: BannerTone = "quiet";
   let text: React.ReactNode;
 
   if (!status) {
     text =
       "Fill in your card and submit it for review. Nothing is saved until you submit, and you can edit your card afterwards.";
   } else if (status === "pending") {
-    tone = "border-brand-cyan/30 bg-brand-cyan/5 text-foreground";
-    icon = <ClockIcon className="mt-0.5 size-4 shrink-0 text-brand-cyan" weight="bold" aria-hidden />;
+    tone = "waiting";
     text = "Your card is with our team. Saving a change sends the changed card for review in its place.";
   } else if (status === "approved") {
-    tone = "border-brand-forest/30 bg-brand-forest/5 text-foreground";
-    icon = <CheckCircleIcon className="mt-0.5 size-4 shrink-0 text-brand-forest" weight="fill" aria-hidden />;
+    tone = "good";
     text =
       "Your card is approved. A changed card goes back to our team for review, and is out of the directory until it is approved again.";
   } else {
-    tone = "border-brand-maroon/30 bg-brand-maroon/5 text-foreground";
-    icon = <WarningCircleIcon className="mt-0.5 size-4 shrink-0 text-brand-maroon" weight="fill" aria-hidden />;
+    tone = "bad";
     text = (
       <>
         Your card was not approved yet.{" "}
         {reviewNote ? (
           <>
             A note from our team:
-            <span className="mt-2 block whitespace-pre-line wrap-anywhere border-s-2 border-brand-maroon/40 ps-3">
-              {reviewNote}
-            </span>
+            <BannerNote>{reviewNote}</BannerNote>
             <span className="mt-2 block">Make the changes and resubmit.</span>
           </>
         ) : (
@@ -616,10 +607,5 @@ function StatusBanner({ status, reviewNote }: { status: CreatorCardStatus | null
     );
   }
 
-  return (
-    <div role="status" className={cn("flex items-start gap-3 rounded-xl border px-4 py-3.5 text-sm leading-[1.5]", tone)}>
-      {icon}
-      <div className="min-w-0">{text}</div>
-    </div>
-  );
+  return <Banner tone={tone}>{text}</Banner>;
 }
