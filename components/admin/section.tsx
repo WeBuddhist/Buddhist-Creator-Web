@@ -46,7 +46,7 @@ export function Facts({ items, className }: { items: Fact[]; className?: string 
       {items.map(({ label, value }) => (
         <div key={label} className="grid gap-1 py-2.5 first:pt-0 last:pb-0 sm:grid-cols-[9.5rem_minmax(0,1fr)] sm:gap-4">
           <dt className="text-sm text-muted-foreground">{label}</dt>
-          <dd className="min-w-0 text-sm text-foreground whitespace-pre-line">
+          <dd className="min-w-0 text-sm wrap-anywhere text-foreground whitespace-pre-line">
             {value ?? <span className="text-muted-foreground">—</span>}
           </dd>
         </div>

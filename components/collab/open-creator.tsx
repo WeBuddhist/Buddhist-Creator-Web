@@ -26,9 +26,10 @@ export function OpenCreatorTile({ card, packages }: { card: DeckCard; packages: 
         "has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ring",
       )}
     >
-      <div className="flex items-center gap-4">
+      <div className="flex items-start gap-4">
         <CardPhoto src={card.photoUrl} size="card" name={card.displayName} className="size-16 [&>span]:text-2xl" />
-        <div className="min-w-0">
+        {/* As tall as the photo: a short name is level with it, a long one runs on below. */}
+        <div className="flex min-h-16 min-w-0 flex-col justify-center">
           <h3 className="text-pretty wrap-anywhere font-display text-xl leading-[1.2] text-foreground">
             <Link
               href={creatorPackagesHref(card.id)}
@@ -44,26 +45,26 @@ export function OpenCreatorTile({ card, packages }: { card: DeckCard; packages: 
         <p className="mt-4 line-clamp-2 text-pretty text-base leading-[1.5] text-muted-foreground">{card.tagline}</p>
       )}
       <div className="mt-auto pt-5">
-        <div className="flex items-end justify-between gap-4 border-t border-border pt-4">
-          <p className="min-w-0">
-            <span className="block font-display text-2xl leading-[1.15] text-foreground tabular-nums">
-              {packages.length === 1
-                ? COLLABORATE_PAGE.only(packages[0].priceUsd)
-                : COLLABORATE_PAGE.from(packages[0].priceUsd)}
-            </span>
-            <span className="mt-0.5 block text-sm text-muted-foreground">{packagesCount(packages.length)}</span>
+        <div className="border-t border-border pt-4">
+          <p className="font-display text-2xl leading-[1.15] text-foreground tabular-nums">
+            {packages.length === 1
+              ? COLLABORATE_PAGE.only(packages[0].priceUsd)
+              : COLLABORATE_PAGE.from(packages[0].priceUsd)}
           </p>
-          <ul className="flex shrink-0 gap-2 text-muted-foreground">
-            {places.map(({ value }) => {
-              const PlaceIcon = SOCIAL_ICON[value];
-              return (
-                <li key={value}>
-                  <PlaceIcon aria-hidden className="size-5" />
-                  <span className="sr-only">{platformLabel(value)}</span>
-                </li>
-              );
-            })}
-          </ul>
+          <div className="mt-0.5 flex items-center justify-between gap-4 text-muted-foreground">
+            <p className="text-sm">{packagesCount(packages.length)}</p>
+            <ul className="flex shrink-0 gap-2">
+              {places.map(({ value }) => {
+                const PlaceIcon = SOCIAL_ICON[value];
+                return (
+                  <li key={value}>
+                    <PlaceIcon aria-hidden className="size-5" />
+                    <span className="sr-only">{platformLabel(value)}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         </div>
       </div>
     </li>

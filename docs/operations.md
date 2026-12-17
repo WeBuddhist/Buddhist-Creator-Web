@@ -62,6 +62,10 @@ A send that never confirmed shows as "needs review" on the applicant's
 page. Check whether it arrived (SES, or ask the applicant), then record the
 outcome there. Nothing retries on its own.
 
+The notices about requests between businesses and creators use the same
+switch and stay off until their wording is approved. See
+[Collaborations → Emails](features/collaborations.md#emails).
+
 ## Follower refresh
 
 The daily run is `.github/workflows/follower-refresh.yml` (01:17 UTC). How

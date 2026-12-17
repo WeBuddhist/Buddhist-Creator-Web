@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Arrive } from "@/components/collab/arrive";
 import { PackageFacts } from "@/components/collab/package-facts";
 import { inlineLink } from "@/components/collab/frame";
 import { cardInner } from "@/components/convention/section-heading";
@@ -29,6 +30,7 @@ export function CreatorPackages({
       aria-labelledby="packages-title"
       className="mt-20 scroll-mt-[calc(var(--header-height)+1.5rem)] lg:mt-28"
     >
+      <Arrive id={PACKAGES_ID} />
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <h2 id="packages-title" className="font-display text-3xl leading-[1.1] text-foreground sm:text-4xl">
           {CREATOR_PACKAGES.title}
@@ -43,7 +45,7 @@ export function CreatorPackages({
         {packages.map((pack) => (
           <li
             key={pack.id}
-            className="grid gap-x-8 gap-y-5 p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-7 sm:py-6"
+            className="grid gap-x-8 gap-y-5 p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:px-7 sm:py-6"
           >
             <div className="min-w-0">
               <h3 className="text-pretty wrap-anywhere font-display text-2xl leading-[1.2] text-foreground">

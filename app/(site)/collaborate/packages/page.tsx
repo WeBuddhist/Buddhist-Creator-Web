@@ -131,8 +131,9 @@ function PackageRow({ pack, state, card }: { pack: CollabPackage; state: Package
   return (
     <li aria-labelledby={titleId} className={cn(cardInner, "flex flex-col gap-4 p-5 sm:p-6")}>
       <div>
-        <div className="flex items-start justify-between gap-5">
-          <h2 id={titleId} className="min-w-0 text-pretty wrap-anywhere font-display text-2xl leading-[1.2] text-foreground">
+        {/* A long price goes under the title where the two would not fit side by side. */}
+        <div className="flex flex-wrap items-start justify-between gap-x-5 gap-y-1">
+          <h2 id={titleId} className="min-w-0 flex-1 basis-40 text-pretty wrap-anywhere font-display text-2xl leading-[1.2] text-foreground">
             {pack.title}
           </h2>
           <p className="shrink-0 font-display text-2xl leading-[1.2] text-foreground tabular-nums">

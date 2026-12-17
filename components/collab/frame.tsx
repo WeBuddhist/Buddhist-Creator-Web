@@ -39,10 +39,11 @@ export function CollabFrame({
           {back && (
             <Link
               href={back.href}
-              className={cn(inlineLink, "mb-8 inline-flex min-h-6 items-center gap-1.5 text-sm")}
+              className={cn(inlineLink, "mb-8 inline-flex min-h-6 items-start gap-1.5 text-sm leading-[1.5]")}
             >
-              <ArrowLeftIcon aria-hidden weight="bold" className="size-3.5 rtl:-scale-x-100" />
-              {back.label}
+              {/* As tall as a line, so it stays by the first when a long name takes several. */}
+              <ArrowLeftIcon aria-hidden weight="bold" className="h-[1.5em] w-3.5 shrink-0 rtl:-scale-x-100" />
+              <span className="min-w-0 wrap-anywhere">{back.label}</span>
             </Link>
           )}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -63,9 +64,9 @@ export function CollabFrame({
           {nav}
         </div>
       </section>
-      <section aria-labelledby="collab-title" className="flex-1 bg-paper-deep/50">
-        <div className={cn(column, "flex flex-col gap-6 py-10 lg:py-14")}>{children}</div>
-      </section>
+      <div className="flex-1 bg-paper-deep/50">
+        <div className={cn(column, "flex flex-col gap-6 pt-10 pb-16 lg:pt-14 lg:pb-24")}>{children}</div>
+      </div>
     </>
   );
 }

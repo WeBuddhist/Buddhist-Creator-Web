@@ -9,7 +9,7 @@ const tone: Record<CollabRequestStatus, { pill: string; dot: string }> = {
   sent: { pill: "bg-status-submitted-bg text-status-submitted-text", dot: "bg-status-submitted-solid" },
   accepted: { pill: "bg-status-accepted-bg text-status-accepted-text", dot: "bg-status-accepted-solid" },
   declined: { pill: "bg-status-rejected-bg text-status-rejected-text", dot: "bg-status-rejected-solid" },
-  withdrawn: { pill: "bg-muted text-muted-foreground", dot: "bg-muted-foreground/60" },
+  withdrawn: { pill: "bg-muted text-foreground/75", dot: "bg-muted-foreground/60" },
 };
 
 export function RequestStatusBadge({ status }: { status: CollabRequestStatus }) {

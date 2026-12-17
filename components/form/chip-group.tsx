@@ -54,7 +54,6 @@ export function ChipGroup({
   return (
     <fieldset
       className="flex min-w-0 flex-col gap-3"
-      aria-required={required || undefined}
       aria-invalid={!!error || undefined}
       aria-describedby={[shownHint && hintId, error && errorId].filter(Boolean).join(" ") || undefined}
       disabled={disabled}
