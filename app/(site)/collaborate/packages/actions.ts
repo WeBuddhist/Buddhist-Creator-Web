@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath, updateTag } from "next/cache";
+import type { Answer } from "@/components/collab/confirm-dialog";
 import { getCurrentUser } from "@/lib/auth";
 import {
   COLLABORATE_PATH,
@@ -77,9 +78,7 @@ export async function savePackageAction(formData: FormData): Promise<PackageSave
   return { ok: true, outcome };
 }
 
-export type PackageChangeResult = { ok: true } | { ok: false; message: string };
-
-async function change(id: string, write: (userId: string) => Promise<boolean>): Promise<PackageChangeResult> {
+async function change(id: string, write: (userId: string) => Promise<boolean>): Promise<Answer> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, message: SIGNED_OUT };
   if (typeof id !== "string" || !UUID.test(id)) return { ok: false, message: REFUSED.missing };
@@ -91,14 +90,14 @@ async function change(id: string, write: (userId: string) => Promise<boolean>): 
     return { ok: false, message: "Try again in a moment." };
   }
   refresh();
-  return done ? { ok: true } : { ok: false, message: REFUSED.missing };
+  return done ? { ok: true } : { ok: false, message: REFUSED.missing, stale: true };
 }
 
 /* Offer a package, or stop offering it. Needs no review. */
-export async function setPackageActiveAction(id: string, active: boolean): Promise<PackageChangeResult> {
+export async function setPackageActiveAction(id: string, active: boolean): Promise<Answer> {
   return change(id, (userId) => setMyPackageActive(userId, id, active === true));
 }
 
-export async function deletePackageAction(id: string): Promise<PackageChangeResult> {
+export async function deletePackageAction(id: string): Promise<Answer> {
   return change(id, (userId) => deleteMyPackage(userId, id));
 }

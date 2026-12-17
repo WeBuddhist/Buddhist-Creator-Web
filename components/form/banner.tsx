@@ -36,9 +36,16 @@ export function Banner({ tone = "quiet", children }: { tone?: BannerTone; childr
   );
 }
 
-/* What our team wrote to go with a decision, inside a banner. */
-export function BannerNote({ children }: { children: ReactNode }) {
+/* What somebody wrote to go with a decision, inside a banner. */
+export function BannerNote({ good = false, children }: { good?: boolean; children: ReactNode }) {
   return (
-    <span className="mt-2 block whitespace-pre-line wrap-anywhere border-s-2 border-brand-maroon/40 ps-3">{children}</span>
+    <span
+      className={cn(
+        "mt-2 block whitespace-pre-line wrap-anywhere border-s-2 ps-3",
+        good ? "border-brand-forest/40" : "border-brand-maroon/40",
+      )}
+    >
+      {children}
+    </span>
   );
 }

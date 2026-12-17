@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeftIcon } from "@phosphor-icons/react/dist/ssr";
 import { framedCard, framedCardInner, label } from "@/components/convention/section-heading";
-import { COLLAB, PACKAGES_PATH, REQUESTS_PATH } from "@/lib/collab";
+import { COLLAB, PACKAGES_PATH, requestsHref } from "@/lib/collab";
 import { cn } from "@/lib/utils";
 
 /* The frame of every signed-in collaborations page: the creator card
@@ -28,7 +28,7 @@ export function CollabFrame({
   status?: ReactNode;
   intro?: ReactNode;
   back?: { href: string; label: string };
-  /** Under the title, on the two pages that are the area's own lists. */
+  /** Under the title, on the pages that are the area's own lists. */
   nav?: ReactNode;
   children: ReactNode;
 }) {
@@ -71,7 +71,7 @@ export function CollabFrame({
 }
 
 const tab = cn(
-  "inline-flex h-11 items-center gap-2 rounded-full border px-4.5 text-[0.9375rem] font-medium select-none",
+  "inline-flex h-11 items-center rounded-full border px-4.5 text-[0.9375rem] font-medium select-none",
   "transition-[background-color,border-color] duration-150 ease-hover",
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
 );
@@ -83,13 +83,13 @@ export function PillNav({
   className,
 }: {
   label: string;
-  items: readonly { href: string; label: ReactNode; count?: number; current: boolean }[];
+  items: readonly { href: string; label: string; current: boolean }[];
   className?: string;
 }) {
   return (
     <nav aria-label={name} className={className}>
       <ul className="flex flex-wrap gap-2">
-        {items.map(({ href, label: text, count, current }) => (
+        {items.map(({ href, label: text, current }) => (
           <li key={href}>
             <Link
               href={href}
@@ -103,11 +103,6 @@ export function PillNav({
               )}
             >
               {text}
-              {!!count && (
-                <span className={cn("text-sm tabular-nums", current ? "text-white/85" : "text-muted-foreground")}>
-                  {count}
-                </span>
-              )}
             </Link>
           </li>
         ))}
@@ -116,19 +111,20 @@ export function PillNav({
   );
 }
 
-/** The way between the area's two lists. `waiting` is how many requests
+/** The way between the area's three lists. `waiting` is how many requests
     wait for this person's answer. */
-export function CollabNav({ current, waiting }: { current: "packages" | "requests"; waiting: number }) {
+export function CollabNav({ current, waiting }: { current: "received" | "sent" | "packages"; waiting: number }) {
   return (
     <PillNav
       label={COLLAB.eyebrow}
       className="mt-8"
       items={[
         {
-          href: REQUESTS_PATH,
-          label: waiting > 0 ? COLLAB.nav.waiting(waiting) : COLLAB.nav.requests,
-          current: current === "requests",
+          href: requestsHref("received"),
+          label: waiting > 0 ? COLLAB.nav.waiting(waiting) : COLLAB.nav.received,
+          current: current === "received",
         },
+        { href: requestsHref("sent"), label: COLLAB.nav.sent, current: current === "sent" },
         { href: PACKAGES_PATH, label: COLLAB.nav.packages, current: current === "packages" },
       ]}
     />

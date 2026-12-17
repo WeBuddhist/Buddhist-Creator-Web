@@ -4,7 +4,7 @@ import { useState, type ReactElement, type ReactNode } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
-import { TOAST_ID } from "@/components/collab/feedback";
+import { TOAST_ID, toastFailed } from "@/components/collab/feedback";
 import { LongField } from "@/components/collab/fields";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,15 +20,18 @@ import {
 import { settled } from "@/lib/session-ended";
 import { cn } from "@/lib/utils";
 
-type Answer = { ok: true } | { ok: false; message: string };
+/** `stale`: there is nothing left to do it to, so there is nothing to try
+    again. The page behind has the latest by then. */
+export type Answer = { ok: true } | { ok: false; message: string; stale?: true };
 
 /* A question before something that cannot be taken back: deleting a
    package, or declining or withdrawing a request. The title names it, the
    buttons say what each does, and it opens with focus on the safe one.
 
-   A refusal is said in the dialog, where the press was. Once it is done
-   the button that opened the dialog is usually gone from the page, so
-   focus goes to the page's title instead of nowhere. */
+   A refusal is said in the dialog, where the press was. Once it is done,
+   or turns out to have been settled already, the button that opened the
+   dialog is usually gone from the page, so focus goes to the page's title
+   instead of nowhere. */
 export function ConfirmDialog({
   trigger,
   children,
@@ -60,9 +63,10 @@ export function ConfirmDialog({
   const run = useMutation({
     mutationFn: () => settled(action(text)),
     onSuccess: (result) => {
-      if (!result.ok) return;
+      if (!result.ok && !("stale" in result)) return;
       setOpen(false);
-      toast.success(done.title, { id: TOAST_ID, description: done.description });
+      if (!result.ok) toastFailed(result.message);
+      else toast.success(done.title, { id: TOAST_ID, description: done.description });
     },
   });
   const pending = run.isPending;
@@ -81,7 +85,9 @@ export function ConfirmDialog({
       <DialogTrigger render={trigger}>{children}</DialogTrigger>
       <DialogContent
         className="max-w-md"
-        finalFocus={() => (run.data?.ok ? document.getElementById("collab-title") : true)}
+        finalFocus={() =>
+          run.data && (run.data.ok || "stale" in run.data) ? document.getElementById("collab-title") : true
+        }
       >
         {/* A second press while it is being sent does nothing. */}
         <form

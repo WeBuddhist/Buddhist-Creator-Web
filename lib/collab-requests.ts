@@ -138,6 +138,22 @@ export async function lastRequestDetails(userId: string) {
   return row ?? null;
 }
 
+/** How a creator said they can be reached the last time they accepted a
+    request, to fill in the next; null before their first. */
+export async function lastSharedContact(userId: string): Promise<Contact | null> {
+  const [row] = await db()
+    .select({
+      email: collabRequests.creatorEmail,
+      phone: collabRequests.creatorPhone,
+      whatsapp: collabRequests.creatorWhatsapp,
+    })
+    .from(collabRequests)
+    .where(and(eq(collabRequests.creatorUserId, userId), eq(collabRequests.status, "accepted")))
+    .orderBy(desc(collabRequests.respondedAt))
+    .limit(1);
+  return row ?? null;
+}
+
 /* ---------------------------------------------------------------------- */
 /* Reading                                                                 */
 /* ---------------------------------------------------------------------- */

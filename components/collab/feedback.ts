@@ -36,6 +36,10 @@ export function toastSignedOut(returnTo: string) {
   });
 }
 
-export function toastFailed(title: string, description: string = UNREACHABLE) {
+/** Says that something was refused, or could not be sent at all. */
+export function toastFailed(title: string, description?: string) {
   toast.error(title, { id: TOAST_ID, description, duration: 8000, closeButton: true });
 }
+
+/** The request itself failed: a dropped connection, most likely. */
+export const toastUnreachable = (title: string) => toastFailed(title, UNREACHABLE);

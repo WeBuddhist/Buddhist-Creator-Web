@@ -24,6 +24,13 @@ const NEW_REQUEST_PATH = "/collaborate/requests/new";
 export const packageHref = (id: string) => `${PACKAGES_PATH}/${id}`;
 export const requestHref = (id: string) => `${REQUESTS_PATH}/${id}`;
 
+/** A person's requests from one side: those they received, or sent. */
+export function requestsHref(side: "received" | "sent", page = 1) {
+  const params = new URLSearchParams({ show: side });
+  if (page > 1) params.set("page", String(page));
+  return `${REQUESTS_PATH}?${params}`;
+}
+
 /** The request form for one creator: for a package of theirs, or, with
     none named, for something else. */
 export function newRequestHref(cardId: string, packageId?: string) {
@@ -111,8 +118,9 @@ export const CREATOR_PACKAGES = {
 export const COLLAB = {
   eyebrow: "Collaborations",
   nav: {
-    requests: "Requests",
-    waiting: (count: number) => `Requests (${count} waiting)`,
+    received: "Received",
+    waiting: (count: number) => `Received (${count} waiting)`,
+    sent: "Sent",
     packages: "Packages",
   },
   readyIn: (days: number) => `Ready in ${daysCount(days)}`,
@@ -203,6 +211,153 @@ export const REQUEST_STATUS = {
   declined: "Declined",
   withdrawn: "Withdrawn",
 } as const;
+
+/** The same, to the creator it waits for. */
+export const WAITING_FOR_YOU = "Waiting for you";
+
+export const REQUESTS = {
+  titles: { received: "Requests to you", sent: "Requests you sent" },
+  loading: "Loading your requests…",
+  empty: {
+    received: {
+      title: "No requests yet",
+      body: "When a business asks you for work, the request waits here for your answer.",
+      action: "See your packages",
+    },
+    sent: {
+      title: "You have not sent a request",
+      body: "Choose a creator who is open to work, and ask for what you need.",
+      action: "Find a creator",
+    },
+  },
+  from: "Request to you",
+  to: "Request you sent",
+  back: { received: "Requests to you", sent: "Requests you sent" },
+  asked: { received: "What they need", sent: "What you asked for" },
+  fields: {
+    package: "Package",
+    price: "Price",
+    budget: "Budget",
+    neededBy: "Needed by",
+    website: "Website",
+    message: "Message",
+    sent: "Sent",
+    shared: "Your contact details",
+  },
+  /* Beside what this side gave, while the other cannot see it. */
+  sharedLater: (name: string) => `${name} sees these only if they accept.`,
+  note: (name: string) => `A note from ${name}:`,
+  ownNote: "Your note:",
+  /* Where it stands, in a sentence. `date` is when it was answered. */
+  stands: {
+    waiting: (name: string) => `Waiting for ${name} to answer. You will see the answer here.`,
+    declinedByYou: (date: string) => `You declined this request on ${date}.`,
+    declined: (name: string, date: string) => `${name} declined this request on ${date}.`,
+    withdrawnByYou: (date: string) => `You withdrew this request on ${date}.`,
+    withdrawn: (name: string, date: string) => `${name} withdrew this request on ${date}.`,
+  },
+  contact: {
+    title: (name: string) => `Contact ${name}`,
+    body: "Agree on the details and the payment between the two of you.",
+  },
+  settled: "This request has already been answered or withdrawn.",
+} as const;
+
+export const REQUEST_FORM = {
+  title: "Send a request",
+  loading: "Loading the request form…",
+  back: (name: string) => `${name}’s packages`,
+  yours: "Your request",
+  business: "Your business or organization",
+  website: "Website",
+  websiteExample: "https://www.example.org",
+  message: "What do you need?",
+  messageExample: "We are opening a meditation centre in March and would like a reel that shows the space.",
+  neededBy: "Needed by",
+  budget: "Budget",
+  budgetHint: "In US dollars. Leave it empty to ask for a price.",
+  reach: (name: string) => `How ${name} can reach you`,
+  reachNote: (name: string) => `Give an email, a phone number or both. ${name} sees them only if they accept.`,
+  team: "Our team can read your request. Your contact details are not shown to them.",
+  submit: "Send request",
+  sending: "Sending…",
+  resting: (name: string) => `Goes straight to ${name}`,
+  sent: { title: "Request sent", body: (name: string) => `You will see ${name}’s answer here.` },
+  /* Nothing to fill in, and why. */
+  closed: {
+    title: (name: string | null) => (name ? `${name} is not open to work now` : "This creator is not open to work now"),
+    body: "Other creators are. Choose one and ask for what you need.",
+    action: "See who is open to work",
+  },
+  gone: {
+    title: "This package is no longer offered",
+    body: (name: string) => `See what ${name} offers now.`,
+    action: "See the packages",
+  },
+  waiting: {
+    title: (name: string) => `${name} has not answered your last request`,
+    body: "You can have one request waiting with each creator. Withdraw it first to send a different one.",
+    action: "Open your request",
+  },
+  /* Why a sent form was refused. */
+  refused: {
+    gone: "This is no longer offered. Go back to see what the creator offers now.",
+    changed: "The creator has changed this package. Reload the page to read the new version, then send your request.",
+    own: "This is your own package.",
+    waiting: "You already have a request waiting with this creator.",
+    "too-many": `You can have ${REQUESTS_WAITING_MAX} requests waiting, and send ${REQUESTS_A_DAY} in one day. Withdraw one, or try again tomorrow.`,
+  },
+} as const;
+
+export const ACCEPT = {
+  action: "Accept",
+  title: (name: string) => `Accept ${name}’s request?`,
+  body: (name: string) => `Choose how ${name} can reach you. You then see each other’s contact details.`,
+  note: "Add a note",
+  noteHint: "Optional.",
+  confirm: "Accept and share",
+  working: "Accepting…",
+  done: { title: "Request accepted", body: (name: string) => `You can now contact ${name}.` },
+} as const;
+
+export const DECLINE = {
+  action: "Decline",
+  title: (name: string) => `Decline ${name}’s request?`,
+  body: "You can’t undo this. Your contact details are not shared.",
+  note: "Add a note",
+  noteHint: "Optional.",
+  keep: "Keep request",
+  confirm: "Decline request",
+  working: "Declining…",
+  done: "Request declined",
+} as const;
+
+export const WITHDRAW = {
+  action: "Withdraw request",
+  title: (name: string) => `Withdraw your request to ${name}?`,
+  body: "You can’t undo this, but you can send a new request.",
+  keep: "Keep request",
+  confirm: "Withdraw request",
+  working: "Withdrawing…",
+  done: "Request withdrawn",
+} as const;
+
+/** The first words of a message between the two sides of an accepted
+    request, for whichever of them is writing. */
+export function firstWords(
+  request: { businessName: string; creatorName: string; packageTitle: string | null },
+  side: "received" | "sent",
+) {
+  const { businessName, creatorName, packageTitle } = request;
+  const about = packageTitle ? `: “${packageTitle}”` : "";
+  return {
+    subject: packageTitle ? `${packageTitle} (Buddhist Creators)` : "Our request on Buddhist Creators",
+    message:
+      side === "received"
+        ? `Hi ${businessName}, this is ${creatorName}. I have accepted your request on Buddhist Creators${about}.`
+        : `Hi ${creatorName}, this is ${businessName}. Thank you for accepting our request on Buddhist Creators${about}.`,
+  };
+}
 
 /* ---------------------------------------------------------------------- */
 /* Contacts                                                                */

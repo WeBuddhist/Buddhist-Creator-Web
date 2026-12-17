@@ -136,6 +136,17 @@ export function MoneyField({
   );
 }
 
+/** What was wrong with the form as a whole. The toast that says it first
+    goes away; this stays until the form is sent again. */
+export function FormError({ children }: { children?: string }) {
+  if (!children) return null;
+  return (
+    <p role="alert" className={cn(errorText, "text-pretty text-base leading-[1.5]")}>
+      {children}
+    </p>
+  );
+}
+
 export type ContactInput = { email: string; phone: string; whatsapp: boolean };
 
 /** How one side can be reached: an email, a phone, and whether that phone

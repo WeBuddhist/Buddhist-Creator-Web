@@ -39,6 +39,7 @@ import logoMark from "@/public/logo-mark.png";
 
 const REGISTER = "/convention/2027/register";
 const CREATOR_CARD = "/creator-card";
+const COLLABORATIONS = "/collaborate/requests";
 const CARD_CLAIMS = "/admin/creator-cards/claims";
 const PACKAGES = "/admin/packages";
 const REQUESTS = "/admin/requests";
@@ -224,6 +225,7 @@ function SidebarContent({ user, trailing }: { user: CurrentUser | null; trailing
             role={user.role}
             applicationHref={REGISTER}
             creatorCardHref={CREATOR_CARD}
+            collaborationsHref={COLLABORATIONS}
           />
         ) : (
           <div aria-hidden="true" className="flex items-center gap-3 p-2">

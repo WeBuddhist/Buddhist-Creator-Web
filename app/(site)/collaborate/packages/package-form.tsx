@@ -6,8 +6,8 @@ import { useMutation } from "@tanstack/react-query";
 import { FloppyDiskIcon, PaperPlaneTiltIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { ActionBar } from "@/components/collab/action-bar";
-import { TOAST_ID, isSignedOut, orSignedOut, toastFailed, toastSignedOut } from "@/components/collab/feedback";
-import { LongField, MoneyField } from "@/components/collab/fields";
+import { TOAST_ID, isSignedOut, orSignedOut, toastFailed, toastSignedOut, toastUnreachable } from "@/components/collab/feedback";
+import { FormError, LongField, MoneyField } from "@/components/collab/fields";
 import { useFormErrors } from "@/components/collab/use-form-errors";
 import { ChipGroup } from "@/components/form/chip-group";
 import { TextField } from "@/components/form/fields";
@@ -88,7 +88,7 @@ export function PackageForm({ pack, places }: { pack: FormPackage | null; places
         router.push(PACKAGES_PATH);
       }
     },
-    onError: () => toastFailed("Could not save"),
+    onError: () => toastUnreachable("Could not save"),
   });
   // A good save keeps the bar busy until the list replaces this page.
   const busy = save.isPending || save.data?.ok === true;
@@ -168,6 +168,7 @@ export function PackageForm({ pack, places }: { pack: FormPackage | null; places
           />
         </div>
       </Section>
+      <FormError>{errors.form}</FormError>
       <ActionBar
         submit={!pack ? PACKAGE_FORM.submit : saving ? PACKAGE_FORM.save : PACKAGE_FORM.resubmit}
         icon={
