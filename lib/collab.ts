@@ -71,6 +71,42 @@ const day = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "U
 /** A day kept with no time of its own ("2027-01-31"), in words. */
 export const formatDay = (value: string) => day.format(new Date(`${value}T00:00:00Z`));
 
+/* The public page, where a business finds a creator. */
+export const COLLABORATE_PAGE = {
+  eyebrow: "Collaborate",
+  title: "Work with a Buddhist creator",
+  description:
+    "Choose a creator and a package, and send a request. If they accept, you talk and arrange the payment between you.",
+  list: "Open to work",
+  places: "Filter by place",
+  everywhere: "All",
+  from: (amount: number) => `From ${formatUsd(amount)}`,
+  only: (amount: number) => formatUsd(amount),
+  nonePlace: "Nobody offers a package for this place now.",
+  loading: "Loading creators…",
+  empty: {
+    title: "No packages yet",
+    body: "Creators can add what they offer now. Come back soon to see who is open to work.",
+  },
+  invite: {
+    title: "Are you a creator?",
+    body: "List what you make and what it costs. Businesses then ask you for it here.",
+    action: "Add a package",
+  },
+} as const;
+
+/** The public page showing packages for one place, or all of them. */
+export const collaborateHref = (place?: CardSocial | null) =>
+  place ? `${COLLABORATE_PATH}?place=${place}` : COLLABORATE_PATH;
+
+/* The packages on a creator's own page. */
+export const CREATOR_PACKAGES = {
+  title: "Packages",
+  request: "Request",
+  else: { ask: "Need something else?", action: (name: string) => `Ask ${name}` },
+  own: "Manage your packages",
+} as const;
+
 /* What the signed-in pages say (app/(site)/collaborate). */
 export const COLLAB = {
   eyebrow: "Collaborations",

@@ -41,6 +41,7 @@ export const NAV_ITEMS: NavItem[] = [
     ],
   },
   { label: "Creators", href: "/creators", featured: true },
+  { label: "Collaborate", href: "/collaborate" },
   { label: "Team", href: "/team" },
 ];
 

@@ -13,7 +13,9 @@ function isActive(pathname: string, href: string) {
 }
 
 const pill = cn(
-  "relative inline-flex h-10 select-none items-center gap-1 rounded-full px-3.5 text-sm font-medium",
+  "relative inline-flex h-10 select-none items-center gap-1 rounded-full px-3.5 text-sm font-medium whitespace-nowrap",
+  // Between md and lg the bar holds every item only with less room round each.
+  "md:max-lg:px-2.5",
   // Hover is seen tens of times a day: a near-imperceptible color change only.
   "text-(--header-fg-muted) transition-[color,background-color,transform] duration-150 ease-hover",
   "hover:bg-(--header-hover) hover:text-(--header-fg) data-popup-open:bg-(--header-hover) data-popup-open:text-(--header-fg)",
@@ -68,7 +70,7 @@ export function NavLinks() {
           return (
             <NavigationMenu.Item key={item.href}>
               <NavigationMenu.Trigger
-                className={cn(pill, "pe-2.5", active && current)}
+                className={cn(pill, "pe-2.5 md:max-lg:pe-1.5", active && current)}
               >
                 {item.label}
                 <NavigationMenu.Icon className="transition-transform duration-150 ease-hover data-popup-open:rotate-180">
