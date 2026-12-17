@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import type { Answer } from "@/components/collab/confirm-dialog";
 import { getCurrentUser } from "@/lib/auth";
 import {
@@ -18,6 +19,7 @@ import {
   type FieldErrors,
   type RequestField,
 } from "@/lib/collab";
+import { emailAnswer, emailNewRequest } from "@/lib/collab-emails";
 import { acceptRequest, declineRequest, sendRequest, withdrawRequest, type SendOutcome } from "@/lib/collab-requests";
 import { CARD_PATH } from "@/lib/creator-card";
 import { forLog } from "@/lib/log-error";
@@ -72,7 +74,9 @@ export async function sendRequestAction(formData: FormData): Promise<SendResult>
   }
   if (result.outcome !== "sent") return { ok: false, errors: { form: REQUEST_FORM.refused[result.outcome] } };
   refresh();
-  return { ok: true, id: result.id };
+  const { id } = result;
+  after(() => emailNewRequest(id));
+  return { ok: true, id };
 }
 
 export type AcceptResult =
@@ -95,7 +99,9 @@ export async function acceptRequestAction(id: string, formData: FormData): Promi
     return { ok: false, errors: { form: `We could not accept the request. ${RETRY}` } };
   }
   refresh();
-  return done ? { ok: true } : { ok: false, stale: true };
+  if (!done) return { ok: false, stale: true };
+  after(() => emailAnswer(id));
+  return { ok: true };
 }
 
 /** Decline or withdraw: the two answers that share nothing. */
@@ -117,7 +123,9 @@ async function close(id: string, write: (userId: string) => Promise<boolean>): P
 export async function declineRequestAction(id: string, note: string): Promise<Answer> {
   const parsed = declineSchema.safeParse({ note });
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
-  return close(id, (userId) => declineRequest(userId, id, parsed.data.note));
+  const result = await close(id, (userId) => declineRequest(userId, id, parsed.data.note));
+  if (result.ok) after(() => emailAnswer(id));
+  return result;
 }
 
 export async function withdrawRequestAction(id: string): Promise<Answer> {

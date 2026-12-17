@@ -335,6 +335,20 @@ export function withdrawRequest(userId: string, id: string) {
   return settle(id, "sent", userId, { status: "withdrawn" });
 }
 
+/** Who to write to about a request, at the addresses they sign in with,
+    and what the two emails say of it (lib/collab-emails.ts). */
+export async function getRequestNotice(id: string) {
+  const row = await db().query.collabRequests.findFirst({
+    where: eq(collabRequests.id, id),
+    columns: { status: true, packageTitle: true, creatorName: true },
+    with: {
+      business: { columns: { name: true, email: true } },
+      creator: { columns: { name: true, email: true } },
+    },
+  });
+  return row ?? null;
+}
+
 /* ---------------------------------------------------------------------- */
 /* Admin                                                                   */
 /* ---------------------------------------------------------------------- */
