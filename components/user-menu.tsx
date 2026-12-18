@@ -28,6 +28,7 @@ const iconPill = cn(
 
 const REGISTER = "/convention/2027/register";
 const CREATOR_CARD = "/creator-card";
+const COLLABORATIONS = "/collaborate/requests";
 
 export async function UserMenu() {
   // Wait for the real request before reading the session: checking the
@@ -65,6 +66,7 @@ export async function UserMenu() {
       picture={user.picture}
       applicationHref={REGISTER}
       creatorCardHref={CREATOR_CARD}
+      collaborationsHref={COLLABORATIONS}
       adminHref={hasRole(user, "admin") ? "/admin" : undefined}
     />
   );

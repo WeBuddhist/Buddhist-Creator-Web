@@ -18,7 +18,8 @@ build` catches a missing field.
 | `lib/creators.ts` | Creators page, directory and card copy, and the directory's view in the URL |
 | `lib/creator-tiers.ts` | The tiers (thresholds, names, colours) and the badges |
 | `lib/creator-card.ts` | Creator card form copy, option lists and validation, and the share drawer's copy |
-| `lib/emails/*.ts` | The three decision emails (see below) |
+| `lib/collab.ts` | Collaborations: copy, limits and validation for packages and requests |
+| `lib/emails/*.ts` | The three decision emails (see below), and the two notices about requests (`collaborations.ts`) |
 | `lib/navigation.ts` | Site navigation, name, URL and default description |
 
 Events are grouped by hand rather than by date, so move an entry to the
@@ -30,6 +31,7 @@ right list once it passes.
 | --- | --- | --- |
 | Close convention registration | `REGISTRATION.open = false` in `lib/convention-2027.ts` | The register button shows disabled |
 | Close award nominations | `AWARDS_2027.open = false` in `lib/awards-2027.ts` | The form turns read-only, the server refuses changes, the pages say nominations are closed |
+| Send the notices about requests | `approved: true` on each in `lib/emails/collaborations.ts`, once its wording is agreed | The live site sends them. Read [Collaborations → Emails](features/collaborations.md#emails) first |
 | Stop one decision email being sent | `approved: false` in its file in `lib/emails/` | The live site will not send that email |
 
 ## Decision emails

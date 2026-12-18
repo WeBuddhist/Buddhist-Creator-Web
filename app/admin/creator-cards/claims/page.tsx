@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CardStatusBadge, CARD_STATUS_LABEL } from "@/components/admin/card-status-badge";
+import { FilterPills, filterHref } from "@/components/admin/filter-pills";
 import { PageHeader } from "@/components/admin/page-header";
 import { panel } from "@/components/admin/panel";
 import { Pagination } from "@/components/pagination";
@@ -23,13 +24,7 @@ const DEFAULT_FILTER: ClaimFilter = "pending";
 const filterLabel = (filter: ClaimFilter) =>
   filter === "all" ? "All" : filter === "pending" ? "Waiting" : CARD_STATUS_LABEL[filter];
 
-function listHref(filter: ClaimFilter, page = 1) {
-  const search = new URLSearchParams();
-  if (filter !== DEFAULT_FILTER) search.set("status", filter);
-  if (page > 1) search.set("page", String(page));
-  const query = search.toString();
-  return query ? `${PATH}?${query}` : PATH;
-}
+const listHref = (filter: ClaimFilter, page?: number) => filterHref(PATH, filter, DEFAULT_FILTER, page);
 
 /* The claims queue: people who say a card our team made is theirs. A
    claim is decided on the card's own page, where the card, its links and
@@ -71,29 +66,15 @@ async function ClaimsList({ searchParams }: { searchParams: PageProps<"/admin/cr
 
   return (
     <>
-      <nav aria-label="Filter by status" className="mb-6 flex flex-wrap gap-2">
-        {FILTERS.map((value) => {
-          const active = value === filter;
-          return (
-            <Link
-              key={value}
-              href={listHref(value)}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "inline-flex h-9 select-none items-center gap-1.5 rounded-full border border-transparent bg-card px-3.5 text-sm font-medium text-foreground shadow-ring",
-                "transition-[color,background-color] duration-150 ease-hover hover:bg-muted",
-                "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                active && "bg-brand-cyan text-white shadow-none hover:bg-brand-cyan",
-              )}
-            >
-              {filterLabel(value)}
-              <span className={cn("text-xs tabular-nums", active ? "text-white/80" : "text-muted-foreground")}>
-                {value === "all" ? everything : counts[value]}
-              </span>
-            </Link>
-          );
-        })}
-      </nav>
+      <FilterPills
+        label="Filter by status"
+        items={FILTERS.map((value) => ({
+          href: listHref(value),
+          label: filterLabel(value),
+          count: value === "all" ? everything : counts[value],
+          current: value === filter,
+        }))}
+      />
 
       <div className={cn(panel, "overflow-x-auto")}>
         {list.rows.length === 0 ? (

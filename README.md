@@ -19,10 +19,13 @@ The website for [Buddhist Creators](https://buddhistcreators.com), a global netw
 | `/creators` | The creators directory: every approved creator card, in tiers by followers and with the week's badges, searchable and filtered by tier, channel and country (this week's first cards are also on the home page) |
 | `/creators/<card id>` | One creator's card on a page of its own, the link it is shared by |
 | `/creators/<card id>/share/story`, `/share/post`, `/share/link` | A picture of the card: to post, or the preview beside its link |
+| `/collaborate` | Creators open to work with a business, and what their packages cost |
+| `/collaborate/packages` | A creator's own packages, and the form to add one (sign-in required) |
+| `/collaborate/requests` | Requests between businesses and creators, received and sent (sign-in required) |
 | `/creator-card` | A creator's own page: their card, their place among the most followed and their part in the mission; also where a card the team made is claimed (sign-in required) |
 | `/creator-card/edit` | The form a creator card is made and changed with (sign-in required) |
 | `/team` | The team, and the invitation to join it |
-| `/admin` | The dashboard: applications and decision emails, creator cards and claims, award nominations, suggestions, users (admin role required) |
+| `/admin` | The dashboard: applications and decision emails, creator cards and claims, packages and requests, award nominations, suggestions, users (admin role required) |
 
 ## Tech stack
 
@@ -85,6 +88,7 @@ Everything else is in [`docs/`](docs/README.md):
 - Features: [registration and the admin dashboard](docs/features/registration-and-admin.md),
   [creator cards](docs/features/creator-cards.md),
   [follower counts, tiers and badges](docs/features/followers-tiers-and-badges.md),
+  [collaborations](docs/features/collaborations.md),
   [awards 2027](docs/features/awards-2027.md)
 - Decisions: [ADR-0001, decision emails via SES](docs/adr/0001-decision-emails-via-ses.md)
 

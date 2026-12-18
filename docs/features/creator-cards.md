@@ -87,7 +87,8 @@ twenty cards at once.
 - **Back:** our cloth, brand cyan with the same clouds, and the lion in the
   middle; the name, the line about their work, a button for each channel,
   and at the foot "Claim and complete" (a card nobody owns), "Edit your
-  card" (its owner) or "Claimed by the creator", with Share beside it, and
+  card" (its owner), "Work with me" (a creator with public
+  [packages](collaborations.md)) or "Claimed by the creator", with Share beside it, and
   between the two the creator's coffee button when they have one
   ([Buy Me a Coffee](#buy-me-a-coffee)).
 - **On a narrow card** (two stand side by side on a phone, about 170 pixels
@@ -256,10 +257,10 @@ Buddhist Creators" when pointed at or tapped.
 | The plain card (dashboard, form, claim) | `components/creator-card/creator-card.tsx` |
 | Photo preparation in the browser | `components/creator-card/photo.ts` |
 | The creator's page | `app/(site)/creator-card/page.tsx`, `card-home.tsx` |
-| The form | `app/(site)/creator-card/edit/`, `card-form.tsx`, `card-fields.tsx` |
+| The form | `app/(site)/creator-card/edit/`, `card-form.tsx`, `card-fields.tsx`; what it shares with the packages form is in `components/form/` |
 | Claiming | `app/(site)/creator-card/claim-card.tsx` |
 | Sharing | `components/creator-card/share-card.tsx`, `lib/card-share.tsx`, `app/(site)/creators/[id]/share/[format]/route.ts` |
 | A card's own page | `app/(site)/creators/[id]/page.tsx` |
-| Review and claims | `app/admin/creator-cards/` |
+| Review and claims | `app/admin/creator-cards/`; the review form is `components/admin/review-form.tsx`, shared with packages |
 | The team's cards | `app/admin/creator-cards/card-editor.tsx`, `editor-actions.ts`, `lib/team-card-photo.ts` |
 | The directory | `app/(site)/creators/`, `components/creators/card-deck.tsx`, `creator-filters.tsx` |

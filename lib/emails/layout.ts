@@ -1,13 +1,13 @@
 import { SITE_NAME, SITE_URL } from "@/lib/navigation";
 
-/* What a decision email is made of. A template says who it greets and
+/* What an email from the site is made of. A template says who it greets and
    what it says, as paragraphs, headings, the odd link and picture; this
    file turns that into the two bodies every message carries, plain text
    and HTML, so the wording lives in one place and is never written as
    markup. */
 
 export type EmailVars = {
-  /** The applicant's name as they gave it, or null. */
+  /** The reader's name as they gave it, or null. */
   name: string | null;
 };
 
@@ -33,14 +33,16 @@ export type EmailBlock =
   | { link: { label: string; href: string } }
   | { picture: EmailPicture; beside: EmailBlock[] };
 
-export type EmailTemplate = {
-  /** Stored with every send. Change it whenever the wording changes. */
+/** A template, and what it needs to know: the reader's name, and whatever
+    else its own words are about. */
+export type EmailTemplate<Vars extends EmailVars = EmailVars> = {
+  /** Stored with every decision sent. Change it whenever the wording changes. */
   version: string;
   /** False while the wording is a placeholder. The live site refuses to
-      send a decision from a template that is not approved. */
+      send from a template that is not approved. */
   approved: boolean;
-  subject: (vars: EmailVars) => string;
-  body: (vars: EmailVars) => EmailBlock[];
+  subject: (vars: Vars) => string;
+  body: (vars: Vars) => EmailBlock[];
 };
 
 export type RenderedEmail = { subject: string; text: string; html: string; version: string };
@@ -131,7 +133,7 @@ function textBlock(block: EmailBlock): string {
   return `${block.link.label}: ${block.link.href}`;
 }
 
-export function renderEmail(template: EmailTemplate, vars: EmailVars): RenderedEmail {
+export function renderEmail<Vars extends EmailVars>(template: EmailTemplate<Vars>, vars: Vars): RenderedEmail {
   const subject = template.subject(vars).replace(/[\r\n]+/g, " ").trim();
   const blocks = template.body(vars);
   const text = `${blocks.map(textBlock).join("\n\n")}\n`;

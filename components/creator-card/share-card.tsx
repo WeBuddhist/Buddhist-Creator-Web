@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
+import { useState, type ReactElement, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Radio } from "@base-ui/react/radio";
@@ -17,6 +17,7 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@/components/ui/drawer";
+import { useWide } from "@/components/ui/use-wide";
 import { CARD_SHARE } from "@/lib/creator-card";
 import { creatorHref } from "@/lib/creators";
 import { cn } from "@/lib/utils";
@@ -42,16 +43,6 @@ const FORMATS = [
 type Format = (typeof FORMATS)[number]["value"];
 
 const fileName = (format: Format) => `buddhist-creators-card-${format}.png`;
-
-/* Wide enough for the panel from the right: 48rem, Tailwind's md. */
-const WIDE = "(min-width: 48rem)";
-function onWidthChange(change: () => void) {
-  const query = window.matchMedia(WIDE);
-  query.addEventListener("change", change);
-  return () => query.removeEventListener("change", change);
-}
-const useWide = () =>
-  useSyncExternalStore(onWidthChange, () => window.matchMedia(WIDE).matches, () => true);
 
 /** Whether this browser can hand an image file to the system's share sheet. */
 function canShareFiles() {

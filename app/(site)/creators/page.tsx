@@ -5,6 +5,7 @@ import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr";
 import { CardDeck } from "@/components/creators/card-deck";
 import { CreatorFilters } from "@/components/creators/creator-filters";
 import { MoreOnScroll } from "@/components/creators/more-on-scroll";
+import { WorkWithCreator } from "@/components/creators/work-with-creator";
 import { PageIntro } from "@/components/page-intro";
 import { Button } from "@/components/ui/button";
 import { CARD_EDIT_PATH } from "@/lib/creator-card";
@@ -56,6 +57,9 @@ export default function CreatorsPage(props: PageProps<"/creators">) {
               {CREATORS_DIRECTORY.card.note}
             </p>
           </div>
+          {/* The way in for a business. Above the list, which grows as it
+              is scrolled and so has no end to put it under. */}
+          <WorkWithCreator id="directory-work-title" className="mt-8 lg:mt-10" />
           <Suspense fallback={<DirectoryFallback />}>
             <Directory searchParams={props.searchParams} />
           </Suspense>

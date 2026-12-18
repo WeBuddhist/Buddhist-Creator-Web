@@ -13,7 +13,7 @@ import { Change, RankMove } from "@/components/creators/movement";
 import { CARD_EDIT_PATH } from "@/lib/creator-card";
 import { cardStyle } from "@/lib/card-patterns";
 import { TIER_LOOK, badgeLabel, nameSize, rankSize, tierLabel, type Tier } from "@/lib/creator-tiers";
-import { CREATOR_CARD, claimHref, type DeckCard } from "@/lib/creators";
+import { CREATOR_CARD, claimHref, creatorPackagesHref, type DeckCard } from "@/lib/creators";
 import { formatCompact, formatCount, formatFigure } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import logoMark from "@/assets/logo-mark-white.png";
@@ -488,8 +488,9 @@ function TierCardBack({
 
 /** What the person looking can do with the card: its owner edits it (and
     is asked to finish one that has no photo or line yet); anyone may claim
-    a card nobody owns; a claimed card says so, in one word where it is
-    narrow and the creator's coffee button stands beside it. */
+    a card nobody owns; a creator who offers packages can be asked for one;
+    any other claimed card says so, in one word where it is narrow and the
+    creator's coffee button stands beside it. */
 function CardAction({ card, own }: { card: DeckCard; own: boolean }) {
   const shape = "flex min-h-(--control) min-w-0 flex-1 items-center justify-center gap-[0.4em] text-[length:var(--control-type)] leading-[1.2]";
   const button = cn(
@@ -519,6 +520,14 @@ function CardAction({ card, own }: { card: DeckCard; own: boolean }) {
           <span className="font-medium @max-[12rem]:sr-only">{CREATOR_CARD.claim.ask}</span> {CREATOR_CARD.claim.action}
           <span className="sr-only"> the card for {card.displayName}</span>
         </span>
+      </Link>
+    );
+  }
+  if (card.packages > 0) {
+    return (
+      <Link href={creatorPackagesHref(card.id)} className={button}>
+        {CREATOR_CARD.work.action}
+        <span className="sr-only">: {CREATOR_CARD.work.about(card.displayName)}</span>
       </Link>
     );
   }

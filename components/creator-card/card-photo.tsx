@@ -77,8 +77,8 @@ export function CardPhoto({
       alt=""
       width={pixels}
       height={pixels}
-      // A creator card is one of many, most of them further down the page.
-      loading={size === "face" ? "lazy" : undefined}
+      // A creator is one of many, most of them further down the page.
+      loading={size === "field" ? undefined : "lazy"}
       decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setFailedSrc(src)}

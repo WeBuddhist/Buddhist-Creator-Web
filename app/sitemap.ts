@@ -12,6 +12,7 @@ const ROUTES = [
   "/convention/2027",
   "/convention/2027/awards",
   "/creators",
+  "/collaborate",
   "/team",
 ];
 

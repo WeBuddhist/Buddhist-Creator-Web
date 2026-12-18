@@ -2,6 +2,7 @@
 
 import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
+import type { ReviewResult } from "@/components/admin/review-form";
 import { assertRole, Unauthorized } from "@/lib/auth";
 import { CARD_PATH } from "@/lib/creator-card";
 import {
@@ -20,9 +21,6 @@ import { readCardLinks } from "@/lib/follower-refresh";
 import { formatCount, plural } from "@/lib/format";
 import { forLog } from "@/lib/log-error";
 
-/** What came of a review: when it was saved and, for an approval, what
-    was counted; or why it was not saved. */
-export type ReviewResult = { ok: true; at: string; counted?: string } | { ok: false; message: string };
 
 const schema = z.object({
   cardId: z.uuid(),
@@ -51,7 +49,7 @@ export async function reviewCardAction(formData: FormData): Promise<ReviewResult
     throw error;
   }
   const parsed = schema.safeParse({
-    cardId: formData.get("cardId"),
+    cardId: formData.get("id"),
     status: formData.get("status"),
     revision: formData.get("revision"),
     note: formData.get("note") ?? "",
@@ -73,7 +71,8 @@ export async function reviewCardAction(formData: FormData): Promise<ReviewResult
     if (error instanceof CardNotFound) return { ok: false, message: "That card no longer exists." };
     throw error;
   }
-  const counted = approvedNow ? await countCard(parsed.data.cardId) : undefined;
+  // For an approval, what was counted.
+  const note = approvedNow ? await countCard(parsed.data.cardId) : undefined;
   revalidatePath("/admin/creator-cards", "layout");
   // The creator's own page shows where the card stands.
   revalidatePath(CARD_PATH);
@@ -81,7 +80,7 @@ export async function reviewCardAction(formData: FormData): Promise<ReviewResult
   // deck is dealt again on the next visit, not the one after it: the
   // reviewer is told the card is public, and goes to look.
   updateTag(DECK_TAG);
-  return { ok: true, at: new Date().toISOString(), counted };
+  return { ok: true, at: new Date().toISOString(), note };
 }
 
 /* Read the followers of a card that has just been approved, and say what

@@ -10,9 +10,11 @@ import {
   CaretRightIcon,
   ChatTeardropTextIcon,
   ClipboardTextIcon,
+  HandshakeIcon,
   HouseIcon,
   IdentificationCardIcon,
   ListIcon,
+  PackageIcon,
   SealCheckIcon,
   TrophyIcon,
   TrayIcon,
@@ -37,7 +39,10 @@ import logoMark from "@/public/logo-mark.png";
 
 const REGISTER = "/convention/2027/register";
 const CREATOR_CARD = "/creator-card";
+const COLLABORATIONS = "/collaborate/requests";
 const CARD_CLAIMS = "/admin/creator-cards/claims";
+const PACKAGES = "/admin/packages";
+const REQUESTS = "/admin/requests";
 
 type NavItem = {
   href: string;
@@ -76,6 +81,13 @@ const WORKSPACE: { label: string; items: NavItem[] }[] = [
         match: (p) => p.startsWith("/admin/creator-cards") && !p.startsWith(CARD_CLAIMS),
       },
       { href: CARD_CLAIMS, label: "Card claims", icon: SealCheckIcon },
+    ],
+  },
+  {
+    label: "Collaborations",
+    items: [
+      { href: PACKAGES, label: "Packages", icon: PackageIcon },
+      { href: REQUESTS, label: "Requests", icon: HandshakeIcon },
     ],
   },
   {
@@ -213,6 +225,7 @@ function SidebarContent({ user, trailing }: { user: CurrentUser | null; trailing
             role={user.role}
             applicationHref={REGISTER}
             creatorCardHref={CREATOR_CARD}
+            collaborationsHref={COLLABORATIONS}
           />
         ) : (
           <div aria-hidden="true" className="flex items-center gap-3 p-2">
@@ -329,6 +342,14 @@ function Breadcrumb() {
       ? [{ label: "Creator cards", href: "/admin/creator-cards" }, { label: "Creator card" }]
       : pathname.startsWith("/admin/creator-cards")
       ? [{ label: "Creator cards" }]
+      : pathname.startsWith(`${PACKAGES}/`)
+      ? [{ label: "Packages", href: PACKAGES }, { label: "Package" }]
+      : pathname.startsWith(PACKAGES)
+      ? [{ label: "Packages" }]
+      : pathname.startsWith(`${REQUESTS}/`)
+      ? [{ label: "Requests", href: REQUESTS }, { label: "Request" }]
+      : pathname.startsWith(REQUESTS)
+      ? [{ label: "Requests" }]
       : pathname.startsWith("/admin/applications/")
       ? [{ label: "Applications", href: "/admin" }, { label: "Application" }]
       : [{ label: "Applications" }];

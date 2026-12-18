@@ -10,7 +10,10 @@ import type { CreatorCardStatus } from "@/lib/db/schema";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { settled } from "@/lib/session-ended";
-import { reviewCardAction } from "./actions";
+
+/** What came of a review: when it was saved, and what else there is to say
+    about it; or why it was not saved. */
+export type ReviewResult = { ok: true; at: string; note?: string } | { ok: false; message: string };
 
 /* The same recipe as an application's decision buttons
    (app/admin/applications/[id]/status-actions.tsx): one raised button per
@@ -26,42 +29,54 @@ const DECISIONS: { status: CreatorCardStatus; label: string; selected: string; q
   },
 ];
 
-/* The review form, filling the Review card. One form, two submitters: the
-   pressed button's value is the new status, and the note goes with it.
-   Saving is a React Query mutation around the server action, which is
-   where "Saving…" and the result line come from.
+/* The review form, filling the Review panel of a creator card or of a
+   package. One form, two submitters: the pressed button's value is the new
+   status, and the note goes with it. Saving is a React Query mutation
+   around the server action, which is where "Saving…" and the result line
+   come from.
 
-   The form names the version of the card it was rendered with, so a
-   decision never lands on content the reviewer has not seen: if the card
-   has moved on, the action refuses, the page shows the new version, and
-   this form stays as it is, message and note included. */
-export function ReviewActions({
-  cardId,
+   The form names the version it was rendered with, so a decision never
+   lands on content the reviewer has not seen: if the creator has changed
+   it since, the action refuses, the page shows the new version, and this
+   form stays as it is, message and note included. */
+export function ReviewForm({
+  action,
+  id,
   revision,
   status,
   reviewNote,
   reviewed,
+  placeholder,
+  hint,
+  approving = "Saving…",
 }: {
-  cardId: string;
+  /** The server action. It reads `id`, `revision`, `status` and `note`. */
+  action: (data: FormData) => Promise<ReviewResult>;
+  id: string;
   revision: number;
   status: CreatorCardStatus;
   reviewNote: string | null;
-  /** "Approved … by …" for a reviewed card, or null. */
+  /** "Approved … by …" for one that has been reviewed, or null. */
   reviewed: string | null;
+  /** In the empty note: what a useful one says. */
+  placeholder: string;
+  /** Under the note: when the creator sees it. */
+  hint: string;
+  /** While an approval is being saved, when that does more than save. */
+  approving?: string;
 }) {
   const [note, setNote] = useState(reviewNote ?? "");
-  const review = useMutation({ mutationFn: (data: FormData) => settled(reviewCardAction(data)) });
+  const review = useMutation({ mutationFn: (data: FormData) => settled(action(data)) });
   const pending = review.isPending;
   const saved = review.data?.ok ?? false;
-  // An approval also reads the card's followers, which takes a moment.
-  const approving = review.variables?.get("status") === "approved" && status !== "approved";
+  const approves = review.variables?.get("status") === "approved" && status !== "approved";
   const message = pending
-    ? approving
-      ? "Approving and counting followers…"
+    ? approves
+      ? approving
       : "Saving…"
     : review.data
       ? review.data.ok
-        ? [`Saved at ${formatDateTime(review.data.at)}.`, review.data.counted].filter(Boolean).join(" ")
+        ? [`Saved at ${formatDateTime(review.data.at)}.`, review.data.note].filter(Boolean).join(" ")
         : review.data.message
       : null;
 
@@ -76,7 +91,7 @@ export function ReviewActions({
         review.mutate(data);
       }}
     >
-      <input type="hidden" name="cardId" value={cardId} />
+      <input type="hidden" name="id" value={id} />
       <input type="hidden" name="revision" value={revision} />
       <div className="flex flex-col gap-4 px-5 py-4">
         <div className="flex flex-col gap-2">
@@ -88,13 +103,12 @@ export function ReviewActions({
             maxLength={2000}
             value={note}
             onChange={(event) => setNote(event.target.value)}
-            placeholder="What needs changing before this card can be approved."
+            placeholder={placeholder}
             aria-describedby="review-note-hint"
             className="min-h-20 resize-none px-3 py-2.5 leading-[1.5]"
           />
           <p id="review-note-hint" className="text-xs leading-[1.5] text-muted-foreground">
-            The creator reads this on their card page when the card is rejected. It is not shown otherwise, and nothing
-            is emailed.
+            {hint}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

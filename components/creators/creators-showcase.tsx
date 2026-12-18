@@ -4,6 +4,7 @@ import type { Icon } from "@phosphor-icons/react";
 import { ArrowRightIcon, ChartLineUpIcon, RocketLaunchIcon, StarIcon } from "@phosphor-icons/react/dist/ssr";
 import { SectionHeading, accentButton, ghostButton } from "@/components/convention/section-heading";
 import { CardDeck } from "@/components/creators/card-deck";
+import { WorkWithCreator } from "@/components/creators/work-with-creator";
 import { Button } from "@/components/ui/button";
 import { CARD_EDIT_PATH } from "@/lib/creator-card";
 import { showcase } from "@/lib/creator-deck";
@@ -22,7 +23,8 @@ import { cn } from "@/lib/utils";
 
    Under them a sheet of brand cyan asks a creator who is not here to make
    a card: the one filled button, with the way on to the whole directory
-   beside it. */
+   beside it. Under that, a quieter sheet tells a business it can ask a
+   creator for work (/collaborate). */
 export function CreatorsShowcase({ className }: { className?: string }) {
   return (
     <section aria-labelledby="showcase-title" className="bg-background">
@@ -81,6 +83,7 @@ export function CreatorsShowcase({ className }: { className?: string }) {
             </Button>
           </div>
         </div>
+        <WorkWithCreator id="showcase-work-title" className="mt-4" />
       </div>
     </section>
   );

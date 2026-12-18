@@ -128,7 +128,7 @@ export async function cardHome(row: CreatorCard, user: { picture: string | null 
       dealt?.card ??
       cardView(
         { ...row, followers: figures, total: followers, claimed: row.userId !== null },
-        { photoUrl, gain: null, rank: null, climbed: null, fresh: false, badges: [], promotedFrom: null, verified: false },
+        { photoUrl, gain: null, rank: null, climbed: null, fresh: false, badges: [], promotedFrom: null, packages: 0, verified: false },
       ),
     followers,
     gain: overall?.gain ?? null,

@@ -16,6 +16,10 @@ export const DIRECTORY_ID = "directory";
 /** A creator's own page: their card, with a link of its own to share. */
 export const creatorHref = (cardId: string) => `${CREATORS_PATH}/${cardId}`;
 
+/** The packages on a creator's own page, and the way straight to them. */
+export const PACKAGES_ID = "packages";
+export const creatorPackagesHref = (cardId: string) => `${creatorHref(cardId)}#${PACKAGES_ID}`;
+
 /** Where claiming a card starts: the creator card page, which asks for a
     sign-in first and comes back with the card still named. */
 export const claimHref = (cardId: string) => `${CARD_PATH}?claim=${cardId}`;
@@ -139,6 +143,8 @@ export type DeckCard = {
   /** The creator's Buy Me a Coffee page; null when they have none, or have
       turned it off. */
   coffee: string | null;
+  /** How many packages the creator offers to businesses (lib/collab.ts). */
+  packages: number;
   /** Approved by our team and counted, so it is in the directory. */
   verified: boolean;
 };
@@ -153,6 +159,7 @@ export const CREATOR_CARD = {
   claim: { ask: "Is this you?", action: "Claim and complete" },
   /* Two parts: a narrow card with a coffee button has room for the first. */
   claimed: { short: "Claimed", rest: "by the creator" },
+  work: { action: "Work with me", about: (name: string) => `See the packages ${name} offers` },
   coffee: (name: string) => `Buy ${name} a coffee (opens in new tab)`,
   edit: "Edit your card",
   complete: "Complete your card",
@@ -293,4 +300,14 @@ export const CREATORS_SHOWCASE = {
     create: "Create your creator card",
     browse: "Browse all Buddhist creators",
   },
+} as const;
+
+/* The way to /collaborate, which has no place in the header: on the home
+   page and the creators page (components/creators/work-with-creator.tsx). */
+export const WORK_WITH_A_CREATOR = {
+  eyebrow: "For businesses",
+  title: "Work with a Buddhist creator",
+  description:
+    "Creators list what they can make for you, with a price. Choose one and send a request. If they say yes, you get each other’s contact details.",
+  action: "See what creators offer",
 } as const;

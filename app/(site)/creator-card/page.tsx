@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 import { label } from "@/components/convention/section-heading";
 import { requireUser } from "@/lib/auth";
+import { listMyPackages } from "@/lib/collab-packages";
+import { countMyRequests } from "@/lib/collab-requests";
 import { CARD_CLAIM, CARD_FORM, CARD_HOME, CARD_PATH, type CardContent } from "@/lib/creator-card";
 import { getClaimableCard, getMyCard, getMyClaim } from "@/lib/creator-cards";
 import { cardHome, homeNetwork } from "@/lib/creator-home";
@@ -54,9 +56,15 @@ async function CardLoader({ searchParams }: { searchParams: PageProps<"/creator-
   const user = await requireUser(claimId ? claimHref(claimId) : CARD_PATH);
   const row = await getMyCard(user.id);
   if (row) {
+    const [home, packages, requests] = await Promise.all([
+      cardHome(row, user),
+      listMyPackages(user.id),
+      countMyRequests(user.id),
+    ]);
     return (
       <CardHomeView
-        home={await cardHome(row, user)}
+        home={home}
+        work={{ packages: packages.length, waiting: requests.waiting }}
         notice={
           // One card each: theirs is shown, whatever they came to claim.
           claimId &&

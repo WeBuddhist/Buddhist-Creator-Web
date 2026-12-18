@@ -6,6 +6,7 @@ import { ArrowUpRightIcon, PencilSimpleIcon } from "@phosphor-icons/react/dist/s
 import { CardDetailSkeleton } from "@/components/admin/card-skeleton";
 import { CardStatusBadge, CARD_STATUS_LABEL } from "@/components/admin/card-status-badge";
 import { PageHeader } from "@/components/admin/page-header";
+import { ReviewForm } from "@/components/admin/review-form";
 import { Chips, Facts, Section, type Fact } from "@/components/admin/section";
 import { CreatorCard } from "@/components/creator-card/creator-card";
 import { Button } from "@/components/ui/button";
@@ -25,9 +26,9 @@ import { cardFollowers, cardLinkChecks, getCard, listCardClaims } from "@/lib/cr
 import type { FollowerCheckStatus } from "@/lib/db/schema";
 import { formatCount, formatDateTime } from "@/lib/format";
 import { presignedGetUrl } from "@/lib/s3";
+import { reviewCardAction } from "./actions";
 import { ClaimReview } from "./claim-review";
 import { ClaimUndo } from "./claim-undo";
-import { ReviewActions } from "./review-actions";
 
 export const metadata: Metadata = { title: "Creator card" };
 
@@ -322,12 +323,17 @@ async function Loaded({ params }: { params: PageProps<"/admin/creator-cards/[id]
         </div>
         <div className="flex min-w-0 flex-col gap-6 lg:sticky lg:top-[calc(var(--header-height)+1.5rem)]">
           <Section id="card-review-title" title="Review" bodyClassName="p-0">
-            <ReviewActions
-              cardId={card.id}
+            <ReviewForm
+              action={reviewCardAction}
+              id={card.id}
               revision={card.revision}
               status={card.status}
               reviewNote={card.reviewNote}
               reviewed={reviewed}
+              placeholder="What needs changing before this card can be approved."
+              hint="The creator reads this on their card page when the card is rejected. It is not shown otherwise, and nothing is emailed."
+              // An approval also reads the card's followers, which takes a moment.
+              approving="Approving and counting followers…"
             />
             {/* Approved, and yet nobody can see it: say so, and why. */}
             {card.status === "approved" && Number(card.totalFollowers) <= 0 && (

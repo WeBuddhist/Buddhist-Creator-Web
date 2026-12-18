@@ -1026,7 +1026,7 @@ async function lastReadingDay(): Promise<Date | null> {
    (readCardLinks in lib/follower-refresh.ts), and by the daily run if that
    fails. A figure, once read, stays through a reading that fails, so a
    listed card does not drop out again. */
-const listed = and(eq(creatorCards.status, "approved"), sql`${creatorCards.totalFollowers} > 0`);
+export const listed = and(eq(creatorCards.status, "approved"), sql`${creatorCards.totalFollowers} > 0`);
 
 /** Everybody the listed creators reach, as their counts add up: the
     followers of every public card in all its counted places, and how
