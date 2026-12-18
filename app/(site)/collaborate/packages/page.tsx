@@ -14,7 +14,7 @@ import {
   PACKAGES,
   PACKAGES_MAX,
   PACKAGES_PATH,
-  formatUsd,
+  formatMoney,
   packageHref,
   platformLabel,
 } from "@/lib/collab";
@@ -137,7 +137,7 @@ function PackageRow({ pack, state, card }: { pack: CollabPackage; state: Package
             {pack.title}
           </h2>
           <p className="shrink-0 font-display text-2xl leading-[1.2] text-foreground tabular-nums">
-            {formatUsd(pack.priceUsd)}
+            {formatMoney(pack.price, pack.currency)}
           </p>
         </div>
         <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2">

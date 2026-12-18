@@ -21,6 +21,7 @@ import { goToField } from "@/components/form/form-helpers";
 import { Section } from "@/components/form/section";
 import {
   BUSINESS_NAME_MAX,
+  DEFAULT_CURRENCY,
   REQUEST_FORM,
   REQUEST_MESSAGE_MAX,
   newRequestHref,
@@ -36,7 +37,8 @@ const PROBLEM_FIELDS: readonly (readonly [RequestField, string])[] = [
   ["businessName", "#businessName"],
   ["website", "#website"],
   ["message", "#message"],
-  ["budgetUsd", "#budgetUsd"],
+  ["currency", "#currency"],
+  ["budget", "#budget"],
   ["neededBy", "#neededBy"],
   ["contact", "#email"],
   ["email", "#email"],
@@ -53,7 +55,8 @@ type Values = ContactInput & {
   businessName: string;
   website: string;
   message: string;
-  budgetUsd: string;
+  currency: string;
+  budget: string;
   neededBy: string;
 };
 
@@ -71,11 +74,17 @@ export function RequestForm({
   /** The package as it was read: the send is refused if it has moved on. */
   pack: { id: string; revision: number } | null;
   /** What the business said about itself last time, or its account's email. */
-  about: Omit<Values, "message" | "budgetUsd" | "neededBy">;
+  about: Omit<Values, "message" | "currency" | "budget" | "neededBy">;
 }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
-  const [values, setValues] = useState<Values>({ ...about, message: "", budgetUsd: "", neededBy: "" });
+  const [values, setValues] = useState<Values>({
+    ...about,
+    message: "",
+    currency: DEFAULT_CURRENCY,
+    budget: "",
+    neededBy: "",
+  });
   // True from a good send until the request has replaced this page, and not
   // kept after that: see the package form.
   const [leaving, startLeaving] = useTransition();
@@ -89,7 +98,7 @@ export function RequestForm({
         toast.success(REQUEST_FORM.sent.title, { id: TOAST_ID, description: REQUEST_FORM.sent.body(creatorName) });
         startLeaving(() => {
           // Another request to this creator says who is asking, and no more.
-          setValues((previous) => ({ ...previous, message: "", budgetUsd: "", neededBy: "" }));
+          setValues((previous) => ({ ...previous, message: "", budget: "", neededBy: "" }));
           // In place of the form: going back to it would only say that a
           // request is waiting.
           router.replace(requestHref(result.id));
@@ -162,12 +171,14 @@ export function RequestForm({
         <div className="grid items-start gap-x-5 gap-y-6 sm:grid-cols-2">
           {!pack && (
             <MoneyField
-              id="budgetUsd"
+              id="budget"
               label={REQUEST_FORM.budget}
               hint={REQUEST_FORM.budgetHint}
-              value={values.budgetUsd}
-              onChange={set("budgetUsd")}
-              error={errors.budgetUsd}
+              value={values.budget}
+              onChange={set("budget")}
+              currency={values.currency}
+              onCurrencyChange={set("currency")}
+              error={errors.budget ?? errors.currency}
             />
           )}
           <TextField

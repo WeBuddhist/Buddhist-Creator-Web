@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { getAuth0, loginUrl } from "@/lib/auth0";
 import { db, schema } from "@/lib/db";
 import type { UserRole } from "@/lib/db/schema";
@@ -28,6 +29,10 @@ export { hasRole } from "@/lib/auth-roles";
     in. A first sign-in creates the row (role member); later ones refresh
     the name, picture and email from Auth0. Deduplicated per request. */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
+  // Reading the session checks its expiry against the clock, which Next
+  // refuses while it prerenders. Waiting for the request first keeps that
+  // read, and all that follows, to request time.
+  await connection();
   const session = await getAuth0().getSession();
   const profile = session?.user;
   if (!profile?.sub || !profile.email) return null;

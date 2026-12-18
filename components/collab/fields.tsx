@@ -1,12 +1,13 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { CaretDownIcon } from "@phosphor-icons/react";
 import { RequiredMark, TextField, errorText, field } from "@/components/form/fields";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { COLLAB, type FieldErrors } from "@/lib/collab";
+import { COLLAB, CURRENCIES, type FieldErrors } from "@/lib/collab";
 import { cn } from "@/lib/utils";
 
 /* The fields the collaboration forms share, beside the site's own
@@ -82,7 +83,10 @@ export function LongField({
   );
 }
 
-/** A whole number of US dollars. */
+/** A whole amount, and the currency it is in. The currency is the
+    browser's own select, laid unseen over a box that shows only its code,
+    so the field stays narrow and the list still names each currency in
+    full. Its name is "currency": a form has one of these. */
 export function MoneyField({
   id,
   label,
@@ -91,6 +95,8 @@ export function MoneyField({
   error,
   value,
   onChange,
+  currency,
+  onCurrencyChange,
 }: {
   id: string;
   label: string;
@@ -99,16 +105,41 @@ export function MoneyField({
   error?: string;
   value: string;
   onChange: (value: string) => void;
+  currency: string;
+  onCurrencyChange: (currency: string) => void;
 }) {
   return (
     <div className="flex flex-col gap-2">
       <FieldLabel htmlFor={id} required={required}>
         {label}
       </FieldLabel>
-      <div className="relative">
-        <span aria-hidden className="pointer-events-none absolute inset-y-0 start-3.5 flex items-center text-base text-muted-foreground md:text-sm">
-          $
-        </span>
+      <div className="flex">
+        {/* Above the amount while it has focus, so its ring is not covered. */}
+        <div className="relative shrink-0 has-[select:focus-visible]:z-10">
+          <select
+            id="currency"
+            name="currency"
+            aria-label={COLLAB.currency}
+            aria-describedby={hint ? `${id}-hint` : undefined}
+            value={currency}
+            onChange={(event) => onCurrencyChange(event.target.value)}
+            // 16px, so a phone does not zoom in when it is opened.
+            className="peer absolute inset-0 z-10 size-full cursor-pointer appearance-none text-base opacity-0"
+          >
+            {CURRENCIES.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.value} · {option.label}
+              </option>
+            ))}
+          </select>
+          <span
+            aria-hidden
+            className="flex h-11 items-center gap-1.5 rounded-s-lg border border-e-0 border-input bg-muted/50 ps-3.5 pe-3 text-base font-medium text-foreground transition-colors peer-hover:bg-muted peer-focus-visible:border-ring peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50 md:text-sm"
+          >
+            {currency}
+            <CaretDownIcon weight="bold" className="size-3.5 text-muted-foreground" />
+          </span>
+        </div>
         <Input
           id={id}
           name={id}
@@ -119,7 +150,7 @@ export function MoneyField({
           maxLength={12}
           aria-invalid={!!error}
           aria-describedby={describedBy(id, hint, error)}
-          className={cn(field, "ps-7 tabular-nums")}
+          className={cn(field, "rounded-s-none tabular-nums")}
         />
       </div>
       {hint && (

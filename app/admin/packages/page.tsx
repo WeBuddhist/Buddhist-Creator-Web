@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/admin/page-header";
 import { panel } from "@/components/admin/panel";
 import { Pagination } from "@/components/pagination";
 import { requireRole } from "@/lib/auth";
-import { formatUsd, platformLabel } from "@/lib/collab";
+import { formatMoney, platformLabel } from "@/lib/collab";
 import { PACKAGE_STATUSES, countPackagesByStatus, listPackages, type PackageFilter } from "@/lib/collab-packages";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -98,7 +98,7 @@ async function PackagesList({ searchParams }: { searchParams: PageProps<"/admin/
                     <div className="text-xs text-muted-foreground">{platformLabel(row.platform)}</div>
                   </td>
                   <td className="max-w-[16rem] px-4 py-3 wrap-anywhere">{row.creatorName}</td>
-                  <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums">{formatUsd(row.priceUsd)}</td>
+                  <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums">{formatMoney(row.price, row.currency)}</td>
                   <td className="px-4 py-3">
                     <CardStatusBadge status={row.status} />
                   </td>

@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/admin/page-header";
 import { ReviewForm } from "@/components/admin/review-form";
 import { Facts, Section } from "@/components/admin/section";
 import { requireRole } from "@/lib/auth";
-import { UUID, daysCount, formatUsd, platformLabel } from "@/lib/collab";
+import { UUID, daysCount, formatMoney, platformLabel } from "@/lib/collab";
 import { getPackage } from "@/lib/collab-packages";
 import { formatDateTime } from "@/lib/format";
 import { reviewPackageAction } from "./actions";
@@ -71,7 +71,7 @@ async function Loaded({ params }: { params: PageProps<"/admin/packages/[id]">["p
                 { label: "What is included", value: <span className="wrap-anywhere">{pack.description}</span> },
                 { label: "Published on", value: place },
                 { label: `Their ${place}`, value: link ? <OutsideLink href={link} /> : null },
-                { label: "Price", value: <span className="tabular-nums">{formatUsd(pack.priceUsd)}</span> },
+                { label: "Price", value: <span className="tabular-nums">{formatMoney(pack.price, pack.currency)}</span> },
                 { label: "Ready in", value: pack.deliveryDays ? daysCount(pack.deliveryDays) : "It depends" },
               ]}
             />

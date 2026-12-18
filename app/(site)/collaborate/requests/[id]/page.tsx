@@ -17,7 +17,7 @@ import {
   UUID,
   firstWords,
   formatDay,
-  formatUsd,
+  formatMoney,
   requestHref,
   requestsHref,
   type Contact,
@@ -93,14 +93,14 @@ async function Request({ params }: { params: PageProps<"/collaborate/requests/[i
             {request.packageTitle ?? SOMETHING_ELSE}
             {request.packagePlatform && <PackageFacts platform={request.packagePlatform} className="mt-1" />}
           </Fact>
-          {request.packagePriceUsd !== null && (
+          {request.packagePrice !== null && (
             <Fact label={REQUESTS.fields.price}>
-              <span className="tabular-nums">{formatUsd(request.packagePriceUsd)}</span>
+              <span className="tabular-nums">{formatMoney(request.packagePrice, request.currency!)}</span>
             </Fact>
           )}
-          {request.budgetUsd !== null && (
+          {request.budget !== null && (
             <Fact label={REQUESTS.fields.budget}>
-              <span className="tabular-nums">{formatUsd(request.budgetUsd)}</span>
+              <span className="tabular-nums">{formatMoney(request.budget, request.currency!)}</span>
             </Fact>
           )}
           {request.neededBy && <Fact label={REQUESTS.fields.neededBy}>{formatDay(request.neededBy)}</Fact>}

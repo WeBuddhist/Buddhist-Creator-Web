@@ -14,6 +14,7 @@ import { TextField } from "@/components/form/fields";
 import { goToField } from "@/components/form/form-helpers";
 import { Section } from "@/components/form/section";
 import {
+  DEFAULT_CURRENCY,
   NEW_PACKAGE_PATH,
   PACKAGES_PATH,
   PACKAGE_DESCRIPTION_MAX,
@@ -29,7 +30,7 @@ import { savePackageAction, type PackageSaveResult } from "./actions";
 
 export type FormPackage = Pick<
   CollabPackage,
-  "id" | "status" | "platform" | "title" | "description" | "priceUsd" | "deliveryDays"
+  "id" | "status" | "platform" | "title" | "description" | "currency" | "price" | "deliveryDays"
 >;
 
 /* Each answer that can be refused, in the order of the form. */
@@ -37,7 +38,8 @@ const PROBLEM_FIELDS: readonly (readonly [PackageField, string])[] = [
   ["platform", 'input[name="platform"]'],
   ["title", "#title"],
   ["description", "#description"],
-  ["priceUsd", "#priceUsd"],
+  ["currency", "#currency"],
+  ["price", "#price"],
   ["deliveryDays", "#deliveryDays"],
 ];
 
@@ -74,7 +76,8 @@ export function PackageForm({ pack, places }: { pack: FormPackage | null; places
         : "",
     title: pack?.title ?? "",
     description: pack?.description ?? "",
-    priceUsd: pack ? String(pack.priceUsd) : "",
+    currency: pack?.currency ?? DEFAULT_CURRENCY,
+    price: pack ? String(pack.price) : "",
     deliveryDays: pack?.deliveryDays ? String(pack.deliveryDays) : "",
   });
   const [values, setValues] = useState(start);
@@ -155,13 +158,15 @@ export function PackageForm({ pack, places }: { pack: FormPackage | null; places
         />
         <div className="grid items-start gap-x-5 gap-y-6 sm:grid-cols-2">
           <MoneyField
-            id="priceUsd"
+            id="price"
             label={PACKAGE_FORM.price}
             hint={PACKAGE_FORM.priceHint}
             required
-            value={values.priceUsd}
-            onChange={set("priceUsd")}
-            error={errors.priceUsd}
+            value={values.price}
+            onChange={set("price")}
+            currency={values.currency}
+            onCurrencyChange={set("currency")}
+            error={errors.price ?? errors.currency}
           />
           <TextField
             id="deliveryDays"

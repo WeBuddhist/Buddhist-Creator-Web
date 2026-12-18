@@ -4,7 +4,7 @@ import { PackageFacts } from "@/components/collab/package-facts";
 import { inlineLink } from "@/components/collab/frame";
 import { cardInner } from "@/components/convention/section-heading";
 import { Button } from "@/components/ui/button";
-import { CREATOR_PACKAGES, PACKAGES_PATH, formatUsd, newRequestHref } from "@/lib/collab";
+import { CREATOR_PACKAGES, PACKAGES_PATH, formatMoney, newRequestHref } from "@/lib/collab";
 import type { OfferedPackage } from "@/lib/collab-packages";
 import { PACKAGES_ID } from "@/lib/creators";
 import { cn } from "@/lib/utils";
@@ -57,7 +57,7 @@ export function CreatorPackages({
               <PackageFacts platform={pack.platform} deliveryDays={pack.deliveryDays} className="mt-3" />
             </div>
             <div className="flex items-center justify-between gap-5 sm:flex-col sm:items-end sm:gap-3">
-              <p className="font-display text-3xl leading-none text-foreground tabular-nums">{formatUsd(pack.priceUsd)}</p>
+              <p className="font-display text-3xl leading-none text-foreground tabular-nums">{formatMoney(pack.price, pack.currency)}</p>
               {!own && (
                 // Behind a sign-in: nothing to fetch ahead for a visitor.
                 <Button

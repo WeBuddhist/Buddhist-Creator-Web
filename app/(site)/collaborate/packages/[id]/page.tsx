@@ -36,12 +36,12 @@ async function EditPackage({ params }: { params: PageProps<"/collaborate/package
   // Nobody else's package is here, and nobody is told that it exists.
   if (!pack) notFound();
   if (!card) redirect(PACKAGES_PATH);
-  const { status, platform, title, description, priceUsd, deliveryDays } = pack;
+  const { status, platform, title, description, currency, price, deliveryDays } = pack;
   return (
     <CollabFrame title={PACKAGE_FORM.editTitle} back={{ href: PACKAGES_PATH, label: PACKAGE_FORM.back }}>
       <WhereItStands pack={pack} />
       <PackageForm
-        pack={{ id: pack.id, status, platform, title, description, priceUsd, deliveryDays }}
+        pack={{ id: pack.id, status, platform, title, description, currency, price, deliveryDays }}
         places={cardLinks(card.socials)}
       />
     </CollabFrame>

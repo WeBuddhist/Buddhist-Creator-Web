@@ -45,14 +45,15 @@ export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
    (lib/db/schema.ts). */
 export const PACKAGE_TITLE_MAX = 80;
 export const PACKAGE_DESCRIPTION_MAX = 500;
-const PACKAGE_PRICE_MAX = 100_000;
 const DELIVERY_DAYS_MAX = 365;
 /** Enough to choose from, few enough to read. */
 export const PACKAGES_MAX = 6;
 
 export const BUSINESS_NAME_MAX = 120;
 export const REQUEST_MESSAGE_MAX = 2000;
-const BUDGET_MAX = 1_000_000;
+/* One limit for prices and budgets in every currency: a lot of rupees, or
+   dong, is still only so much. The tables' checks repeat it. */
+const MONEY_MAX = 1_000_000_000;
 export const REPLY_NOTE_MAX = 1000;
 /* Nobody reads a request before its creator does, so one account can only
    have so many unanswered, and send so many in a day. */
@@ -65,10 +66,65 @@ export const REQUESTS_A_DAY = 10;
 
 export const platformLabel = (platform: CardSocial) => labelFor(CARD_SOCIALS, platform)!;
 
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+/* The currencies a price or a budget can be in: the rupee first, then the
+   currencies of the countries creators are from, and a few more where
+   Buddhism is lived. ISO 4217 codes. The names are written out, not asked of
+   Intl, so the server and the browser say the same. */
+export const CURRENCIES = [
+  { value: "INR", label: "Indian rupee" },
+  { value: "AUD", label: "Australian dollar" },
+  { value: "BDT", label: "Bangladeshi taka" },
+  { value: "BTN", label: "Bhutanese ngultrum" },
+  { value: "BRL", label: "Brazilian real" },
+  { value: "GBP", label: "British pound" },
+  { value: "KHR", label: "Cambodian riel" },
+  { value: "CAD", label: "Canadian dollar" },
+  { value: "CNY", label: "Chinese yuan" },
+  { value: "CRC", label: "Costa Rican colón" },
+  { value: "EUR", label: "Euro" },
+  { value: "HKD", label: "Hong Kong dollar" },
+  { value: "IDR", label: "Indonesian rupiah" },
+  { value: "JPY", label: "Japanese yen" },
+  { value: "LAK", label: "Lao kip" },
+  { value: "MYR", label: "Malaysian ringgit" },
+  { value: "MXN", label: "Mexican peso" },
+  { value: "MNT", label: "Mongolian tögrög" },
+  { value: "MMK", label: "Myanmar kyat" },
+  { value: "NPR", label: "Nepalese rupee" },
+  { value: "TWD", label: "New Taiwan dollar" },
+  { value: "NZD", label: "New Zealand dollar" },
+  { value: "PLN", label: "Polish złoty" },
+  { value: "RUB", label: "Russian ruble" },
+  { value: "SGD", label: "Singapore dollar" },
+  { value: "KRW", label: "South Korean won" },
+  { value: "LKR", label: "Sri Lankan rupee" },
+  { value: "THB", label: "Thai baht" },
+  { value: "USD", label: "US dollar" },
+  { value: "VND", label: "Vietnamese dong" },
+] as const;
 
-/** "$1,200". */
-export const formatUsd = (amount: number) => usd.format(amount);
+export type Currency = (typeof CURRENCIES)[number]["value"];
+
+/** What a price or a budget is in until somebody chooses another. */
+export const DEFAULT_CURRENCY: Currency = "INR";
+
+const moneyFormats = new Map<string, Intl.NumberFormat>();
+
+/** A whole amount in its currency: "₹1,20,000", "$1,200", "NPR 5,000".
+    Rupees are grouped the Indian way, the rest the international way. */
+export function formatMoney(amount: number, currency: string) {
+  let format = moneyFormats.get(currency);
+  if (!format) {
+    format = new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-US", {
+      style: "currency",
+      currency,
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    });
+    moneyFormats.set(currency, format);
+  }
+  return format.format(amount);
+}
 
 export const packagesCount = (count: number) => `${count} ${plural(count, "package", "packages")}`;
 export const daysCount = (count: number) => `${count} ${plural(count, "day", "days")}`;
@@ -87,8 +143,9 @@ export const COLLABORATE_PAGE = {
   list: "Open to work",
   places: "Filter by place",
   everywhere: "All",
-  from: (amount: number) => `From ${formatUsd(amount)}`,
-  only: (amount: number) => formatUsd(amount),
+  /* The cheapest package's price, in each currency the packages are in:
+     "From ₹5,000", or rarely "From ₹5,000 or $60". */
+  from: (prices: string) => `From ${prices}`,
   nonePlace: "Nobody offers a package for this place now.",
   loading: "Loading creators…",
   empty: {
@@ -124,6 +181,7 @@ export const COLLAB = {
     packages: "Packages",
   },
   readyIn: (days: number) => `Ready in ${daysCount(days)}`,
+  currency: "Currency",
   contact: {
     email: "Email",
     phone: "Phone",
@@ -185,7 +243,7 @@ export const PACKAGE_FORM = {
   description: "What is included",
   descriptionExample: "A 60-second video about your project, filmed and edited by me, with a link in my bio for a week.",
   price: "Price",
-  priceHint: "In US dollars. You and the business arrange the payment yourselves.",
+  priceHint: "In rupees, or choose your own currency. You and the business arrange the payment yourselves.",
   days: "Days until it is ready",
   daysHint: "Leave it empty if it depends.",
   submit: "Submit for review",
@@ -275,7 +333,7 @@ export const REQUEST_FORM = {
   messageExample: "We are opening a meditation centre in March and would like a reel that shows the space.",
   neededBy: "Needed by",
   budget: "Budget",
-  budgetHint: "In US dollars. Leave it empty to ask for a price.",
+  budgetHint: "In rupees, or choose your own currency. Leave it empty to ask for a price.",
   reach: (name: string) => `How ${name} can reach you`,
   reachNote: (name: string) => `Give an email, a phone number or both. ${name} sees them only if they accept.`,
   team: "Our team can read your request. Your contact details are not shown to them.",
@@ -419,7 +477,7 @@ const lines = z.string().transform((value) => value.replaceAll("\0", "").replace
 const wholeNumber = (words: string) =>
   z
     .string()
-    .transform((value) => value.replace(/[\s,$]/g, ""))
+    .transform((value) => value.replace(/[\s,$₹€£¥]/g, ""))
     .refine((value) => /^\d*$/.test(value), words)
     .transform((value) => (value ? Number(value) : null));
 
@@ -457,6 +515,9 @@ const tidyContact = <T extends Contact>(data: T): T => ({ ...data, whatsapp: dat
 
 const places = CARD_SOCIALS.map(({ value }) => value) as [CardSocial, ...CardSocial[]];
 
+const currency = z.enum(CURRENCIES.map(({ value }) => value) as [Currency, ...Currency[]], "Choose a currency");
+const MONEY_MAX_TEXT = MONEY_MAX.toLocaleString("en-US");
+
 export const packageSchema = z.object({
   platform: z.enum(places, "Choose where you will publish it"),
   title: line.pipe(
@@ -468,9 +529,10 @@ export const packageSchema = z.object({
       .min(1, REQUIRED)
       .max(PACKAGE_DESCRIPTION_MAX, `Keep this under ${PACKAGE_DESCRIPTION_MAX} characters`),
   ),
-  priceUsd: wholeNumber("Enter a whole number of dollars, like 100")
+  currency,
+  price: wholeNumber("Enter a whole number, like 5000")
     .refine((value) => value !== null, REQUIRED)
-    .refine((value) => between(value, 1, PACKAGE_PRICE_MAX), `Enter a price from $1 to ${formatUsd(PACKAGE_PRICE_MAX)}`)
+    .refine((value) => between(value, 1, MONEY_MAX), `Enter a price from 1 to ${MONEY_MAX_TEXT}`)
     .transform((value) => value!),
   deliveryDays: wholeNumber("Enter a number of days, like 7").refine(
     (value) => between(value, 1, DELIVERY_DAYS_MAX),
@@ -503,9 +565,10 @@ export const requestSchema = z
     message: lines.pipe(
       z.string().min(1, REQUIRED).max(REQUEST_MESSAGE_MAX, `Keep this under ${REQUEST_MESSAGE_MAX} characters`),
     ),
-    budgetUsd: wholeNumber("Enter a whole number of dollars, like 100").refine(
-      (value) => between(value, 1, BUDGET_MAX),
-      `Enter a budget from $1 to ${formatUsd(BUDGET_MAX)}`,
+    currency,
+    budget: wholeNumber("Enter a whole number, like 5000").refine(
+      (value) => between(value, 1, MONEY_MAX),
+      `Enter a budget from 1 to ${MONEY_MAX_TEXT}`,
     ),
     neededBy,
     ...contactShape,
@@ -555,7 +618,8 @@ export function packageFormValues(formData: FormData) {
     platform: text("platform"),
     title: text("title"),
     description: text("description"),
-    priceUsd: text("priceUsd"),
+    currency: text("currency"),
+    price: text("price"),
     deliveryDays: text("deliveryDays"),
   };
 }
@@ -572,7 +636,9 @@ export function requestFormValues(formData: FormData) {
     businessName: text("businessName"),
     website: text("website"),
     message: text("message"),
-    budgetUsd: text("budgetUsd"),
+    // A request for a package has no budget, and so no currency to choose.
+    currency: text("currency") || DEFAULT_CURRENCY,
+    budget: text("budget"),
     neededBy: text("neededBy"),
     ...contactFormValues(text),
   };
