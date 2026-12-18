@@ -38,7 +38,8 @@ flowchart LR
 | `/admin/packages`, `/<id>` | The team's review |
 | `/admin/requests`, `/<id>` | Every request, to read only, for when somebody writes to us about one |
 
-They are also reached from the header, the account menu, a line on
+They are not in the header. They are reached from a short "For businesses"
+card under the creators on the home page, the account menu, a line on
 `/creator-card`, and "Work with me" on the back of a creator's card.
 
 ## Packages

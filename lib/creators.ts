@@ -300,4 +300,12 @@ export const CREATORS_SHOWCASE = {
     create: "Create your creator card",
     browse: "Browse all Buddhist creators",
   },
+  /* The way to /collaborate, which has no place in the header. */
+  work: {
+    eyebrow: "For businesses",
+    title: "Work with a Buddhist creator",
+    description:
+      "Creators list what they can make for you, with a price. Choose one and send a request. If they say yes, you get each other’s contact details.",
+    action: "See what creators offer",
+  },
 } as const;

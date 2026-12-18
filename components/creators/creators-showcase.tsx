@@ -2,9 +2,10 @@ import { Suspense } from "react";
 import Link from "next/link";
 import type { Icon } from "@phosphor-icons/react";
 import { ArrowRightIcon, ChartLineUpIcon, RocketLaunchIcon, StarIcon } from "@phosphor-icons/react/dist/ssr";
-import { SectionHeading, accentButton, ghostButton } from "@/components/convention/section-heading";
+import { SectionHeading, accentButton, ghostButton, label } from "@/components/convention/section-heading";
 import { CardDeck } from "@/components/creators/card-deck";
 import { Button } from "@/components/ui/button";
+import { COLLABORATE_PATH } from "@/lib/collab";
 import { CARD_EDIT_PATH } from "@/lib/creator-card";
 import { showcase } from "@/lib/creator-deck";
 import { badgeLabel, type Badge } from "@/lib/creator-tiers";
@@ -22,7 +23,8 @@ import { cn } from "@/lib/utils";
 
    Under them a sheet of brand cyan asks a creator who is not here to make
    a card: the one filled button, with the way on to the whole directory
-   beside it. */
+   beside it. Under that, a quieter sheet tells a business it can ask a
+   creator for work (/collaborate). */
 export function CreatorsShowcase({ className }: { className?: string }) {
   return (
     <section aria-labelledby="showcase-title" className="bg-background">
@@ -80,6 +82,30 @@ export function CreatorsShowcase({ className }: { className?: string }) {
               {CREATORS_SHOWCASE.invite.browse}
             </Button>
           </div>
+        </div>
+        <div className="mt-4 flex flex-col gap-6 rounded-3xl bg-paper-deep px-6 py-8 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:gap-12 lg:px-12">
+          <div className="max-w-[60ch]">
+            <p className={cn(label, "text-brand-cyan")}>{CREATORS_SHOWCASE.work.eyebrow}</p>
+            <h3
+              id="showcase-work-title"
+              className="mt-3 text-balance font-display text-2xl leading-[1.2] text-foreground sm:text-[1.75rem]"
+            >
+              {CREATORS_SHOWCASE.work.title}
+            </h3>
+            <p className="mt-2 text-pretty text-base leading-[1.6] text-muted-foreground">
+              {CREATORS_SHOWCASE.work.description}
+            </p>
+          </div>
+          <Button
+            size="pill"
+            variant="outline"
+            nativeButton={false}
+            className="w-full shrink-0 sm:w-auto sm:self-start lg:self-center"
+            render={<Link href={COLLABORATE_PATH} />}
+          >
+            {CREATORS_SHOWCASE.work.action}
+            <ArrowRightIcon data-icon="inline-end" weight="bold" />
+          </Button>
         </div>
       </div>
     </section>

@@ -26,7 +26,6 @@ const EXPLORE: FooterLink[] = [
   { label: "Awards 2027", href: "/convention/2027/awards" },
   { label: "Convention 2026", href: "/convention/2026" },
   { label: "Creators", href: "/creators" },
-  { label: "Collaborate", href: "/collaborate" },
   { label: "Team", href: "/team" },
 ];
 
