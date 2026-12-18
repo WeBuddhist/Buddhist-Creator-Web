@@ -1,11 +1,16 @@
 import "server-only";
-import { desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, gt, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
-import { SUGGESTION_EMAIL_MAX_LENGTH, SUGGESTION_MAX_LENGTH } from "@/lib/db/schema";
+import { SUGGESTION_MAX_LENGTH } from "@/lib/db/schema";
 
-/* The homepage suggestion box: the write the public form makes, and the
-   read and the removal the dashboard makes. The form is public, so what arrives is
+/* The homepage suggestion box: the write a signed-in person's form makes,
+   and the read and the removal the dashboard makes. What arrives is
    whatever a browser, or anything else, chose to post. */
+
+/** How many suggestions one person may send in a day, so one account
+    cannot fill the box either. */
+export const SUGGESTIONS_A_DAY = 10;
+const DAY_MS = 86_400_000;
 
 /* A field as the form means it. A textarea posts its line breaks as CRLF
    but counts each as one character against `maxLength`, so they are folded
@@ -15,25 +20,30 @@ function field(value: FormDataEntryValue | null) {
   return value.replace(/\r\n?/g, "\n").replaceAll("\0", "").trim();
 }
 
-/** Stores one suggestion and says whether it did. Nothing is stored when
-    the suggestion is empty or over the limit, which the form's own
-    `required` and `maxLength` already stop a browser from sending. An
-    email over its limit is left out and the suggestion kept. */
+/** Stores one suggestion from a signed-in person and says what came of
+    it. Nothing is stored when the suggestion is empty or over the limit,
+    which the form's own `required` and `maxLength` already stop a browser
+    from sending, or when they have sent as many as a day allows. */
 export async function saveSuggestion(
+  userId: string,
   suggestion: FormDataEntryValue | null,
-  email: FormDataEntryValue | null,
-): Promise<boolean> {
+): Promise<"sent" | "empty" | "too-many"> {
   const body = field(suggestion);
-  if (!body || body.length > SUGGESTION_MAX_LENGTH) return false;
+  if (!body || body.length > SUGGESTION_MAX_LENGTH) return "empty";
 
-  const address = field(email);
-  await db()
-    .insert(schema.suggestions)
-    .values({
-      body,
-      email: address && address.length <= SUGGESTION_EMAIL_MAX_LENGTH ? address : null,
-    });
-  return true;
+  const { suggestions } = schema;
+  return db().transaction(async (tx) => {
+    // Held until this commits, so suggestions sent at once are counted one
+    // after the other.
+    await tx.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.id, userId)).for("no key update");
+    const [{ today }] = await tx
+      .select({ today: sql<number>`count(*)::int` })
+      .from(suggestions)
+      .where(and(eq(suggestions.userId, userId), gt(suggestions.createdAt, new Date(Date.now() - DAY_MS))));
+    if (today >= SUGGESTIONS_A_DAY) return "too-many";
+    await tx.insert(suggestions).values({ body, userId });
+    return "sent";
+  });
 }
 
 export const SUGGESTIONS_PAGE_SIZE = 50;
@@ -45,8 +55,18 @@ export async function listSuggestions(page = 1) {
   const offset = Math.max(0, page - 1) * SUGGESTIONS_PAGE_SIZE;
   const [rows, [{ total }]] = await Promise.all([
     db()
-      .select()
+      .select({
+        id: suggestions.id,
+        body: suggestions.body,
+        createdAt: suggestions.createdAt,
+        // Who sent it. One from before sign-in was asked for has no
+        // account, and may have the email its writer typed.
+        name: schema.users.name,
+        accountEmail: schema.users.email,
+        typedEmail: suggestions.email,
+      })
       .from(suggestions)
+      .leftJoin(schema.users, eq(schema.users.id, suggestions.userId))
       // The id settles the order of two that arrived in the same instant,
       // so a row never shows on two pages.
       .orderBy(desc(suggestions.createdAt), desc(suggestions.id))

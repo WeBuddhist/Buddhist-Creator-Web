@@ -71,8 +71,13 @@ export const JOIN = {
   })),
 } as const;
 
+/* The suggestion box, and the way back to it after signing in. */
+export const FEEDBACK_ID = "feedback";
+export const FEEDBACK_HREF = `/#${FEEDBACK_ID}`;
+
 /* The suggestion box. The title is the invitation; the description names
-   the three things we are asking for. */
+   the three things we are asking for. Only someone signed in can send one,
+   which keeps the box free of spam. */
 export const FEEDBACK = {
   eyebrow: "Suggestion box",
   /* The title's last word is set in brand golden, as the mission's figure is. */
@@ -85,12 +90,6 @@ export const FEEDBACK = {
       label: "Your suggestion",
       placeholder: "A session on filming teachings with a phone, or the next convention in Nepal",
     },
-    email: {
-      label: "Email",
-      optional: "optional",
-      placeholder: "name@example.com",
-      hint: "Only if you’d like us to follow up.",
-    },
     submit: "Send suggestion",
     /* What the visitor is told once it is stored. The button reads
        `button` for a few seconds; the toast carries the rest. */
@@ -101,9 +100,16 @@ export const FEEDBACK = {
     },
     /* Nothing but spaces passes the browser's own `required`. */
     empty: "Write your suggestion before sending it.",
+    tooMany: "You’ve sent as many suggestions as you can today. Please send more tomorrow.",
     failed: {
       title: "Could not send your suggestion",
       description: "Please try again in a moment.",
     },
+  },
+  /* In place of the form, for someone who is not signed in. */
+  signedOut: {
+    title: "Sign in to send a suggestion",
+    description: "So the box stays free of spam, and we can write back to you.",
+    action: "Sign in",
   },
 } as const;

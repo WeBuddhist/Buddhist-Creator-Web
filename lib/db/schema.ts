@@ -224,10 +224,11 @@ export const applicationNotifications = pgTable(
   ],
 );
 
-/* The homepage suggestion box (components/home/feedback.tsx). Anyone may
-   write, signed in or not, and a row is never tied to a user: the email is
-   there only when the writer asked for a reply. The limits are the form's
-   `maxLength`s and the checks below. */
+/* The homepage suggestion box (components/home/feedback.tsx). Only someone
+   signed in may write, and the row names them, so the team can write back
+   to their account's email. Suggestions from before that rule have no
+   user, and the email the writer typed, if they gave one. The limit is the
+   form's `maxLength` and the check below. */
 export const SUGGESTION_MAX_LENGTH = 2000;
 export const SUGGESTION_EMAIL_MAX_LENGTH = 254;
 
@@ -236,11 +237,16 @@ export const suggestions = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     body: text("body").notNull(),
-    /** As typed. Nothing mails it; a person reads it and writes back. */
+    /** Who sent it. Null for one sent before sign-in was asked for, or
+        when that account has been deleted. */
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    /** As typed, on suggestions from before sign-in was asked for. Nothing
+        mails it; a person reads it and writes back. */
     email: text("email"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
+    index("suggestions_user_idx").on(table.userId, table.createdAt),
     check(
       "suggestions_body_check",
       sql`char_length(${table.body}) between 1 and ${sql.raw(String(SUGGESTION_MAX_LENGTH))}`,
