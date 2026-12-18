@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/admin/page-header";
 import { RequestStatusBadge } from "@/components/admin/request-status-badge";
 import { Facts, Section } from "@/components/admin/section";
 import { requireRole } from "@/lib/auth";
-import { REQUEST_STATUS, SOMETHING_ELSE, UUID, formatDay, formatUsd, platformLabel } from "@/lib/collab";
+import { REQUEST_STATUS, SOMETHING_ELSE, UUID, formatDay, formatMoney, platformLabel } from "@/lib/collab";
 import { getRequestForTeam } from "@/lib/collab-requests";
 import { formatDateTime } from "@/lib/format";
 
@@ -58,13 +58,13 @@ async function Loaded({ params }: { params: PageProps<"/admin/requests/[id]">["p
               ...(request.packagePlatform
                 ? [{ label: "Published on", value: platformLabel(request.packagePlatform) }]
                 : []),
-              request.packagePriceUsd !== null
-                ? { label: "Price", value: <span className="tabular-nums">{formatUsd(request.packagePriceUsd)}</span> }
+              request.packagePrice !== null
+                ? { label: "Price", value: <span className="tabular-nums">{formatMoney(request.packagePrice, request.currency!)}</span> }
                 : {
                     label: "Budget",
                     value:
-                      request.budgetUsd === null ? null : (
-                        <span className="tabular-nums">{formatUsd(request.budgetUsd)}</span>
+                      request.budget === null ? null : (
+                        <span className="tabular-nums">{formatMoney(request.budget, request.currency!)}</span>
                       ),
                   },
               { label: "Needed by", value: request.neededBy && formatDay(request.neededBy) },

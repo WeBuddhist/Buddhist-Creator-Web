@@ -9,7 +9,7 @@ import { panel } from "@/components/admin/panel";
 import { RequestStatusBadge } from "@/components/admin/request-status-badge";
 import { Pagination } from "@/components/pagination";
 import { requireRole } from "@/lib/auth";
-import { REQUEST_STATUS, SOMETHING_ELSE, formatUsd, platformLabel } from "@/lib/collab";
+import { REQUEST_STATUS, SOMETHING_ELSE, formatMoney, platformLabel } from "@/lib/collab";
 import { REQUEST_STATUSES, countRequestsByStatus, listRequests, type RequestFilter } from "@/lib/collab-requests";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -104,7 +104,7 @@ async function RequestsList({ searchParams }: { searchParams: PageProps<"/admin/
                     )}
                   </td>
                   <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums">
-                    {row.amountUsd === null ? <span className="text-muted-foreground">—</span> : formatUsd(row.amountUsd)}
+                    {row.amount === null ? <span className="text-muted-foreground">—</span> : formatMoney(row.amount, row.currency!)}
                   </td>
                   <td className="px-4 py-3">
                     <RequestStatusBadge status={row.status} />

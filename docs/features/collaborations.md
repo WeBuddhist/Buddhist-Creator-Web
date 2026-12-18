@@ -6,8 +6,10 @@ declines. Once accepted, each side sees how to reach the other.
 
 Three things are kept off the site on purpose:
 
-- **Money.** A package shows a price in whole US dollars. The two sides
-  settle the payment themselves.
+- **Money.** A package shows a whole price in Indian rupees, or in another
+  currency its creator chooses from `CURRENCIES` in `lib/collab.ts`. A
+  business's budget works the same way. The two sides settle the payment
+  themselves.
 - **Chat.** After a request is accepted, buttons open the person's own
   WhatsApp, phone or email app.
 - **Contact details**, until a request is accepted. See
@@ -72,7 +74,7 @@ so two limits stand in for a reviewer: one waiting request for each
 business and creator (a unique index, which also stops a double click),
 and ten for each business, both waiting at once and sent in a day.
 
-The package's title, channel and price are copied onto the request. What
+The package's title, channel, price and currency are copied onto the request. What
 was asked for does not change when the package later does. The form names
 the version it showed, and is refused if the package has changed since.
 

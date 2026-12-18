@@ -1,5 +1,5 @@
 {
-  "id": "a1e93caf-9dbf-46d7-8539-02a9d0e1e935",
+  "id": "15f17b7f-41c3-4333-a389-37d131141e71",
   "prevId": "2b4cd8ff-a938-48df-a196-b7fd28dab9fe",
   "version": "7",
   "dialect": "postgresql",
@@ -595,9 +595,15 @@
           "primaryKey": false,
           "notNull": true
         },
-        "price_usd": {
-          "name": "price_usd",
+        "price": {
+          "name": "price",
           "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "currency": {
+          "name": "currency",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
@@ -755,7 +761,11 @@
         },
         "collab_packages_price_check": {
           "name": "collab_packages_price_check",
-          "value": "\"collab_packages\".\"price_usd\" between 1 and 100000"
+          "value": "\"collab_packages\".\"price\" between 1 and 1000000000"
+        },
+        "collab_packages_currency_check": {
+          "name": "collab_packages_currency_check",
+          "value": "\"collab_packages\".\"currency\" ~ '^[A-Z]{3}$'"
         },
         "collab_packages_delivery_check": {
           "name": "collab_packages_delivery_check",
@@ -811,8 +821,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "package_price_usd": {
-          "name": "package_price_usd",
+        "package_price": {
+          "name": "package_price",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
@@ -835,9 +845,15 @@
           "primaryKey": false,
           "notNull": true
         },
-        "budget_usd": {
-          "name": "budget_usd",
+        "budget": {
+          "name": "budget",
           "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "currency": {
+          "name": "currency",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -1058,7 +1074,7 @@
         },
         "collab_requests_package_check": {
           "name": "collab_requests_package_check",
-          "value": "num_nulls(\"collab_requests\".\"package_title\", \"collab_requests\".\"package_platform\", \"collab_requests\".\"package_price_usd\") in (0, 3) and (\"collab_requests\".\"package_title\" is null or \"collab_requests\".\"budget_usd\" is null)"
+          "value": "num_nulls(\"collab_requests\".\"package_title\", \"collab_requests\".\"package_platform\", \"collab_requests\".\"package_price\") in (0, 3) and (\"collab_requests\".\"package_title\" is null or \"collab_requests\".\"budget\" is null)"
         },
         "collab_requests_business_name_check": {
           "name": "collab_requests_business_name_check",
@@ -1074,7 +1090,11 @@
         },
         "collab_requests_budget_check": {
           "name": "collab_requests_budget_check",
-          "value": "\"collab_requests\".\"budget_usd\" between 1 and 1000000"
+          "value": "\"collab_requests\".\"budget\" between 1 and 1000000000"
+        },
+        "collab_requests_currency_check": {
+          "name": "collab_requests_currency_check",
+          "value": "(\"collab_requests\".\"currency\" is null) = (\"collab_requests\".\"package_price\" is null and \"collab_requests\".\"budget\" is null) and \"collab_requests\".\"currency\" ~ '^[A-Z]{3}$'"
         },
         "collab_requests_reply_note_check": {
           "name": "collab_requests_reply_note_check",

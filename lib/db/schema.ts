@@ -15,6 +15,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { Currency } from "@/lib/collab";
 import type { CardSocial, CardSocials, CountedSocial } from "@/lib/creator-card";
 import type { PlatformLinks } from "@/lib/registration-2027";
 
@@ -467,8 +468,10 @@ export const collabPackages = pgTable(
     /** What the business gets, in a line: "One Instagram reel". */
     title: text("title").notNull(),
     description: text("description").notNull(),
-    /** Whole US dollars. */
-    priceUsd: integer("price_usd").notNull(),
+    /** A whole amount of `currency`. */
+    price: integer("price").notNull(),
+    /** An ISO 4217 code from CURRENCIES in lib/collab.ts: "INR". */
+    currency: text("currency").$type<Currency>().notNull(),
     /** Days from agreeing to delivery. Null when the creator names none. */
     deliveryDays: integer("delivery_days"),
     status: collabPackageStatus("status").default("pending").notNull(),
@@ -491,7 +494,8 @@ export const collabPackages = pgTable(
     index("collab_packages_status_idx").on(table.status, table.submittedAt),
     check("collab_packages_title_check", sql`char_length(${table.title}) between 1 and 80`),
     check("collab_packages_description_check", sql`char_length(${table.description}) between 1 and 500`),
-    check("collab_packages_price_check", sql`${table.priceUsd} between 1 and 100000`),
+    check("collab_packages_price_check", sql`${table.price} between 1 and 1000000000`),
+    check("collab_packages_currency_check", sql`${table.currency} ~ '^[A-Z]{3}$'`),
     check("collab_packages_delivery_check", sql`${table.deliveryDays} between 1 and 365`),
   ],
 );
@@ -522,13 +526,16 @@ export const collabRequests = pgTable(
     creatorName: text("creator_name").notNull(),
     packageTitle: text("package_title"),
     packagePlatform: text("package_platform").$type<CardSocial>(),
-    packagePriceUsd: integer("package_price_usd"),
+    packagePrice: integer("package_price"),
 
     businessName: text("business_name").notNull(),
     website: text("website"),
     message: text("message").notNull(),
-    /** Whole US dollars. Only on a request that names no package. */
-    budgetUsd: integer("budget_usd"),
+    /** A whole amount of `currency`. Only on a request that names no package. */
+    budget: integer("budget"),
+    /** What the package's price, or the budget, is in. Null when there is
+        neither. */
+    currency: text("currency").$type<Currency>(),
     /** The day the business needs it by, if there is one. */
     neededBy: date("needed_by", { mode: "string" }),
 
@@ -560,12 +567,16 @@ export const collabRequests = pgTable(
     check("collab_requests_people_check", sql`${table.businessUserId} <> ${table.creatorUserId}`),
     check(
       "collab_requests_package_check",
-      sql`num_nulls(${table.packageTitle}, ${table.packagePlatform}, ${table.packagePriceUsd}) in (0, 3) and (${table.packageTitle} is null or ${table.budgetUsd} is null)`,
+      sql`num_nulls(${table.packageTitle}, ${table.packagePlatform}, ${table.packagePrice}) in (0, 3) and (${table.packageTitle} is null or ${table.budget} is null)`,
     ),
     check("collab_requests_business_name_check", sql`char_length(${table.businessName}) between 1 and 120`),
     check("collab_requests_website_check", sql`char_length(${table.website}) between 1 and 1000`),
     check("collab_requests_message_check", sql`char_length(${table.message}) between 1 and 2000`),
-    check("collab_requests_budget_check", sql`${table.budgetUsd} between 1 and 1000000`),
+    check("collab_requests_budget_check", sql`${table.budget} between 1 and 1000000000`),
+    check(
+      "collab_requests_currency_check",
+      sql`(${table.currency} is null) = (${table.packagePrice} is null and ${table.budget} is null) and ${table.currency} ~ '^[A-Z]{3}$'`,
+    ),
     check("collab_requests_reply_note_check", sql`char_length(${table.replyNote}) between 1 and 1000`),
     // The business can always be reached; the creator's details are there
     // exactly when they accepted.

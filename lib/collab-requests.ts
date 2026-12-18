@@ -5,6 +5,7 @@ import {
   REQUESTS_WAITING_MAX,
   type AcceptValues,
   type Contact,
+  type Currency,
   type RequestValues,
 } from "@/lib/collab";
 import { offeredNow } from "@/lib/collab-packages";
@@ -84,12 +85,13 @@ export async function sendRequest(args: {
         packageId: chosen?.id ?? null,
         packageTitle: chosen?.title ?? null,
         packagePlatform: chosen?.platform ?? null,
-        packagePriceUsd: chosen?.priceUsd ?? null,
+        packagePrice: chosen?.price ?? null,
         businessName: values.businessName,
         website: values.website,
         message: values.message,
         // A package has its price; a budget is for anything else.
-        budgetUsd: chosen ? null : values.budgetUsd,
+        budget: chosen ? null : values.budget,
+        currency: chosen ? chosen.currency : values.budget === null ? null : values.currency,
         neededBy: values.neededBy,
         businessEmail: values.email,
         businessPhone: values.phone,
@@ -174,8 +176,10 @@ export type RequestRow = {
   businessName: string;
   packageTitle: string | null;
   packagePlatform: CardSocial | null;
-  /** The package's price, or the budget named for something else. */
-  amountUsd: number | null;
+  /** The package's price, or the budget named for something else, and
+      what it is in. */
+  amount: number | null;
+  currency: Currency | null;
   createdAt: Date;
 };
 
@@ -186,7 +190,8 @@ const listColumns = {
   businessName: collabRequests.businessName,
   packageTitle: collabRequests.packageTitle,
   packagePlatform: collabRequests.packagePlatform,
-  amountUsd: sql<number | null>`coalesce(${collabRequests.packagePriceUsd}, ${collabRequests.budgetUsd})`,
+  amount: sql<number | null>`coalesce(${collabRequests.packagePrice}, ${collabRequests.budget})`,
+  currency: collabRequests.currency,
   createdAt: collabRequests.createdAt,
 };
 
@@ -234,8 +239,9 @@ export type RequestView = {
   website: string | null;
   packageTitle: string | null;
   packagePlatform: CardSocial | null;
-  packagePriceUsd: number | null;
-  budgetUsd: number | null;
+  packagePrice: number | null;
+  budget: number | null;
+  currency: Currency | null;
   neededBy: string | null;
   message: string;
   replyNote: string | null;
@@ -280,8 +286,9 @@ export async function getMyRequest(userId: string, id: string): Promise<RequestV
     website: row.website,
     packageTitle: row.packageTitle,
     packagePlatform: row.packagePlatform,
-    packagePriceUsd: row.packagePriceUsd,
-    budgetUsd: row.budgetUsd,
+    packagePrice: row.packagePrice,
+    budget: row.budget,
+    currency: row.currency,
     neededBy: row.neededBy,
     message: row.message,
     replyNote: row.replyNote,

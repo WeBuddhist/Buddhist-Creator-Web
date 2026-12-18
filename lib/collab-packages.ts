@@ -1,6 +1,6 @@
 import "server-only";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
-import { PACKAGES_MAX, type PackageValues } from "@/lib/collab";
+import { PACKAGES_MAX, type Currency, type PackageValues } from "@/lib/collab";
 import type { CardSocial } from "@/lib/creator-card";
 import { listed } from "@/lib/creator-cards";
 import { db, schema } from "@/lib/db";
@@ -38,7 +38,7 @@ export async function getMyPackage(userId: string, id: string): Promise<CollabPa
   return row ?? null;
 }
 
-const CONTENT = ["platform", "title", "description", "priceUsd", "deliveryDays"] as const satisfies readonly (keyof PackageValues)[];
+const CONTENT = ["platform", "title", "description", "currency", "price", "deliveryDays"] as const satisfies readonly (keyof PackageValues)[];
 
 /** What a save did: made the package, sent a changed one back for review,
     or nothing. Refused: they have as many as a creator may ("full"), the
@@ -130,7 +130,8 @@ export type OfferedPackage = {
   platform: CardSocial;
   title: string;
   description: string;
-  priceUsd: number;
+  price: number;
+  currency: Currency;
   deliveryDays: number | null;
 };
 
@@ -151,21 +152,28 @@ const offeredColumns = {
   platform: collabPackages.platform,
   title: collabPackages.title,
   description: collabPackages.description,
-  priceUsd: collabPackages.priceUsd,
+  price: collabPackages.price,
+  currency: collabPackages.currency,
   deliveryDays: collabPackages.deliveryDays,
 };
 
 const ownersCard = eq(creatorCards.userId, collabPackages.userId);
 
-/** Every public package under its creator's card, the cheapest first. The
-    deck keeps it (lib/creator-deck.ts); pages read it from there. */
+/** Every public package under its creator's card, by currency and the
+    cheapest first. The deck keeps it (lib/creator-deck.ts); pages read it
+    from there. */
 export async function offeredPackages(): Promise<{ cardId: string; pack: OfferedPackage }[]> {
   return db()
     .select({ cardId: creatorCards.id, pack: offeredColumns })
     .from(collabPackages)
     .innerJoin(creatorCards, ownersCard)
     .where(offered)
-    .orderBy(asc(collabPackages.priceUsd), asc(collabPackages.createdAt), asc(collabPackages.id));
+    .orderBy(
+      asc(collabPackages.currency),
+      asc(collabPackages.price),
+      asc(collabPackages.createdAt),
+      asc(collabPackages.id),
+    );
 }
 
 type Tx = Parameters<Parameters<ReturnType<typeof db>["transaction"]>[0]>[0];
@@ -203,7 +211,8 @@ export async function listPackages(filter: PackageFilter, page = 1) {
         status: collabPackages.status,
         platform: collabPackages.platform,
         title: collabPackages.title,
-        priceUsd: collabPackages.priceUsd,
+        price: collabPackages.price,
+        currency: collabPackages.currency,
         submittedAt: collabPackages.submittedAt,
         creatorName: sql<string>`coalesce(${creatorCards.displayName}, ${users.name}, ${users.email})`,
       })

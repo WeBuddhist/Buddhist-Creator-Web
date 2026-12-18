@@ -15,7 +15,7 @@ import {
   REQUESTS,
   REQUESTS_PATH,
   SOMETHING_ELSE,
-  formatUsd,
+  formatMoney,
   requestHref,
   requestsHref,
 } from "@/lib/collab";
@@ -113,9 +113,9 @@ function RequestItem({ row, side }: { row: RequestRow; side: RequestSide }) {
             <bdi>{side === "received" ? row.businessName : row.creatorName}</bdi>
           </Link>
         </h2>
-        {row.amountUsd !== null && (
+        {row.amount !== null && (
           <p className="shrink-0 font-display text-xl leading-[1.25] text-foreground tabular-nums">
-            {formatUsd(row.amountUsd)}
+            {formatMoney(row.amount, row.currency!)}
           </p>
         )}
       </div>

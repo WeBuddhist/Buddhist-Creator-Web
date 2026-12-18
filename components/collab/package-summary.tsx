@@ -1,7 +1,7 @@
 import { CardPhoto } from "@/components/creator-card/card-photo";
 import { PackageFacts } from "@/components/collab/package-facts";
 import { cardInner } from "@/components/convention/section-heading";
-import { SOMETHING_ELSE, formatUsd } from "@/lib/collab";
+import { SOMETHING_ELSE, formatMoney } from "@/lib/collab";
 import type { OfferedPackage } from "@/lib/collab-packages";
 import type { DeckCard } from "@/lib/creators";
 import { cn } from "@/lib/utils";
@@ -21,7 +21,7 @@ export function PackageSummary({ card, pack }: { card: DeckCard; pack: OfferedPa
             {pack?.title ?? SOMETHING_ELSE}
           </h2>
           {pack && (
-            <p className="font-display text-2xl leading-[1.2] text-foreground tabular-nums">{formatUsd(pack.priceUsd)}</p>
+            <p className="font-display text-2xl leading-[1.2] text-foreground tabular-nums">{formatMoney(pack.price, pack.currency)}</p>
           )}
         </div>
         {pack && <PackageFacts platform={pack.platform} deliveryDays={pack.deliveryDays} className="mt-2" />}
