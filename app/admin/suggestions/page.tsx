@@ -20,7 +20,7 @@ export default function SuggestionsPage(props: PageProps<"/admin/suggestions">) 
     <>
       <PageHeader
         title="Suggestions"
-        description="What visitors have left in the suggestion box on the homepage, newest first. An email is there only when they asked to be written back to. Superadmins can remove one."
+        description="What people have left in the suggestion box on the homepage, newest first, with who sent it. Older ones, from before sign-in was needed, show an email only if one was left. Superadmins can remove one."
         className="mb-6"
       />
       <Suspense fallback={<p className="text-sm text-muted-foreground">Loading suggestions…</p>}>
@@ -73,6 +73,10 @@ async function SuggestionsList({ searchParams }: { searchParams: PageProps<"/adm
     );
   }
 
+  // The sender's account email, or, on one from before sign-in was needed,
+  // the email its writer typed.
+  const rows = list.rows.map((row) => ({ ...row, email: row.accountEmail ?? row.typedEmail }));
+
   return (
     <section id={LIST_ID} aria-label="Suggestions list" tabIndex={-1} className="outline-none">
       <p className="mb-3 text-sm text-muted-foreground tabular-nums">
@@ -88,18 +92,19 @@ async function SuggestionsList({ searchParams }: { searchParams: PageProps<"/adm
           )}
         >
           <span>Suggestion</span>
-          <span>Email</span>
+          <span>From</span>
           <span>Received</span>
           {canRemove && <span />}
         </div>
         <ul>
-          {list.rows.map((row) => (
+          {rows.map((row) => (
             <li key={row.id} className={cn(grid, "border-b border-border px-4 py-3.5 text-sm last:border-b-0")}>
               {/* Line breaks are kept as written; a long link or an unbroken
                   run of characters wraps rather than widening the page. */}
               <p className={cn(line, "max-w-[72ch] whitespace-pre-line wrap-anywhere leading-[1.6] text-foreground")}>{row.body}</p>
               <p className={cn(line, "mt-2 min-w-0 wrap-anywhere text-muted-foreground sm:mt-0")}>
-                <span className="sr-only">Email: </span>
+                <span className="sr-only">From: </span>
+                {row.name && <span className="block text-foreground">{row.name}</span>}
                 {!row.email ? (
                   <>
                     <span aria-hidden="true" className="max-sm:hidden">—</span>
@@ -127,7 +132,7 @@ async function SuggestionsList({ searchParams }: { searchParams: PageProps<"/adm
                   <RemoveSuggestion
                     suggestionId={row.id}
                     body={row.body}
-                    hasEmail={!!row.email}
+                    hasEmail={!!row.typedEmail}
                     received={formatDateTime(row.createdAt)}
                     listId={LIST_ID}
                   />

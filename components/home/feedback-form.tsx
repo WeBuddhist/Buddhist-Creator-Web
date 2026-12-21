@@ -1,16 +1,17 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { CheckIcon, CircleNotchIcon, PaperPlaneTiltIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { postFeedback, submitFeedback, type FeedbackState } from "@/app/actions";
 import { primaryButton } from "@/components/convention/section-heading";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { FEEDBACK } from "@/lib/home";
+import { FEEDBACK, FEEDBACK_HREF } from "@/lib/home";
+import { loginUrl } from "@/lib/login-url";
 import { cn } from "@/lib/utils";
 
 /* Fields on the form's white card: a hairline edge at 45% ink (3.3:1, the
@@ -51,22 +52,17 @@ const TOAST_ID = "suggestion";
    closed after one suggestion. */
 const SENT_FOR_MS = 3000;
 
-/* The suggestion box's form. Sending shows on the button itself: the paper
-   plane gives way to a spinner while the suggestion is saved, then to a
-   tick and "Suggestion sent" for a few seconds, after which it is "Send
-   suggestion" again, ready for the next one. A toast says the same, and
-   the fields clear.
+/* The suggestion box's form, for someone signed in. Sending shows on the
+   button itself: the paper plane gives way to a spinner while the
+   suggestion is saved, then to a tick and "Suggestion sent" for a few
+   seconds, after which it is "Send suggestion" again, ready for the next
+   one. A toast says the same, and the field clears.
 
-   The limits come from the server component, so the table's schema stays
+   The limit comes from the server component, so the table's schema stays
    out of the browser bundle. */
-export function FeedbackForm({
-  suggestionMaxLength,
-  emailMaxLength,
-}: {
-  suggestionMaxLength: number;
-  emailMaxLength: number;
-}) {
+export function FeedbackForm({ suggestionMaxLength }: { suggestionMaxLength: number }) {
   const { form } = FEEDBACK;
+  const router = useRouter();
   const formRef = React.useRef<HTMLFormElement>(null);
   const suggestionRef = React.useRef<HTMLTextAreaElement>(null);
   // The wait before a sent suggestion's tick gives way to the plane again.
@@ -86,6 +82,15 @@ export function FeedbackForm({
         // Focus on the field is the announcement: it is read with its error.
         toast.dismiss(TOAST_ID);
         suggestionRef.current?.focus();
+      } else if (status === "signed-out") {
+        // Their session ran out while the page was open.
+        toast.error(FEEDBACK.signedOut.title, {
+          id: TOAST_ID,
+          duration: 8000,
+          action: { label: FEEDBACK.signedOut.action, onClick: () => router.push(loginUrl(FEEDBACK_HREF)) },
+        });
+      } else if (status === "too-many") {
+        toast.error(form.tooMany, { id: TOAST_ID, duration: 8000, closeButton: true });
       } else if (status === "failed") {
         toast.error(form.failed.title, {
           id: TOAST_ID,
@@ -112,7 +117,7 @@ export function FeedbackForm({
   return (
     <form
       ref={formRef}
-      /* Sent by hand: the mutation keeps the fields when a save fails,
+      /* Sent by hand: the mutation keeps the words when a save fails,
          which the form's own action would clear. Before the page's scripts
          have loaded, and without them, `action` still posts it. */
       action={postFeedback}
@@ -125,8 +130,8 @@ export function FeedbackForm({
       onInput={clear}
       className="flex flex-col gap-5"
     >
-      {/* Fields are grouped by space: 8px inside a field, 20px between
-          fields. The lengths are the table's own limits. */}
+      {/* 8px inside the field, 20px to the button. The length is the
+          table's own limit. */}
       <div className="flex flex-col gap-2">
         <Label htmlFor="feedback-suggestion" className="text-foreground">
           {form.suggestion.label}
@@ -150,26 +155,6 @@ export function FeedbackForm({
             {form.empty}
           </p>
         )}
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="feedback-email" className="text-foreground">
-          {form.email.label}
-          <span className="font-normal text-muted-foreground">({form.email.optional})</span>
-        </Label>
-        <Input
-          id="feedback-email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          maxLength={emailMaxLength}
-          placeholder={form.email.placeholder}
-          aria-describedby="feedback-email-hint"
-          className={cn(well, "h-12 px-3.5")}
-        />
-        <p id="feedback-email-hint" className="text-sm text-muted-foreground">
-          {form.email.hint}
-        </p>
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3 pt-1">
@@ -208,6 +193,12 @@ export function FeedbackForm({
             <span>
               {form.failed.title}. {form.failed.description}
             </span>
+          </p>
+        )}
+        {result === "too-many" && (
+          <p className="flex items-center gap-1.5 text-sm font-medium text-destructive">
+            <WarningCircleIcon className="size-4 shrink-0" weight="fill" aria-hidden />
+            <span>{form.tooMany}</span>
           </p>
         )}
       </div>

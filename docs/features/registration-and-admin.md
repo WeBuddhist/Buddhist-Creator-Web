@@ -65,7 +65,11 @@ Design and reasoning: [ADR-0001](../adr/0001-decision-emails-via-ses.md),
 
 The home page suggestion box saves each suggestion to `suggestions`
 (`lib/suggestions.ts`, called from `submitFeedback` in `app/actions.ts`).
-An email is stored only if the sender asked for a reply.
+Only someone signed in can send one, to keep spam out: anyone else sees a
+"Sign in" button that comes back to the box. Each suggestion names its
+sender, and the dashboard shows their name and account email. One person
+can send 10 a day. Suggestions from before sign-in was needed have no
+sender, and an email only if the writer left one.
 
 ## Where things are
 

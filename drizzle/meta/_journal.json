@@ -253,6 +253,13 @@
       "when": 1797589660286,
       "tag": "0035_collab_price_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797589722410,
+      "tag": "0036_suggestion_sender",
+      "breakpoints": true
     }
   ]
 }
