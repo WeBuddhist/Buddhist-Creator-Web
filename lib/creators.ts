@@ -156,9 +156,12 @@ export const CREATOR_CARD = {
   hint: "Tap the card to turn it over.",
   earnedOn: (week: string) => `week of ${week}`,
   promoted: (tier: string) => `Promoted to ${tier}`,
-  claim: { ask: "Is this you?", action: "Claim and complete" },
-  /* Two parts: a narrow card with a coffee button has room for the first. */
-  claimed: { short: "Claimed", rest: "by the creator" },
+  claim: "Claim this card",
+  claimed: "Claimed",
+  /** Heard with the front of a card nobody owns yet. */
+  unclaimed: "not claimed yet",
+  /** The back of the card, where focus goes when a press turns it over. */
+  back: (name: string) => `Back of the card for ${name}`,
   work: { action: "Work with me", about: (name: string) => `See the packages ${name} offers` },
   coffee: (name: string) => `Buy ${name} a coffee (opens in new tab)`,
   edit: "Edit your card",

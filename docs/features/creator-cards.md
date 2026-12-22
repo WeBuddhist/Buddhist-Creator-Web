@@ -86,9 +86,9 @@ twenty cards at once.
   channels the count was read from.
 - **Back:** our cloth, brand cyan with the same clouds, and the lion in the
   middle; the name, the line about their work, a button for each channel,
-  and at the foot "Claim and complete" (a card nobody owns), "Edit your
+  and at the foot "Claim this card" (a card nobody owns), "Edit your
   card" (its owner), "Work with me" (a creator with public
-  [packages](collaborations.md)) or "Claimed by the creator", with Share beside it, and
+  [packages](collaborations.md)) or "Claimed", with Share beside it, and
   between the two the creator's coffee button when they have one
   ([Buy Me a Coffee](#buy-me-a-coffee)).
 - **On a narrow card** (two stand side by side on a phone, about 170 pixels
@@ -96,15 +96,21 @@ twenty cards at once.
   size on a 16rem one, down to a button of 24px and words of 11px. Size a
   new button there with `control` in `tier-card.tsx`, never in `rem`: it
   would not shrink. When a long description needs more room the lion gets
-  smaller, and past that the back scrolls. Under 12rem the claim button says
-  only "Claim and complete"; a screen reader still hears "Is this you?".
+  smaller, and past that the back scrolls. A screen reader hears the
+  creator's name with "Claim this card", and "not claimed yet" with the
+  front of a card nobody owns.
 - **Turning:** a press on the front turns it in 0.6 seconds, and a press
   on the back (outside its links and buttons) turns it back. Neither side
   shows a turn mark; the back has an arrow at its top for the keyboard,
-  unseen until it has the keyboard's focus. The side turned away is hidden half way
-  through and inert, so its text is never seen mirrored and never reached
-  by the keyboard. Focus follows to the other side. With reduced motion
-  the turn is a fade.
+  unseen until it has the keyboard's focus. Each side hides its own back,
+  and the two stand 1px apart in depth, so the side facing you is always in
+  front: never two sides at one depth, which Firefox drew flickering
+  between them. The side turned away is inert from the start of the turn
+  and hidden once it is over; hiding it half way, at a set time, made
+  Firefox and Safari blink or show the front mirrored for a frame. Turned
+  with the keyboard, focus follows to the other side's button (the arrow
+  shows); turned with a mouse or finger, it goes to the back itself, with
+  no ring. With reduced motion the turn is a fade.
 - **Lean:** with a mouse the card leans toward the pointer and the seal's
   foil shows its colours; with reduced motion it keeps still.
 - **In the directory** a card shows its front, and a click or a tap turns
@@ -119,7 +125,7 @@ twenty cards at once.
 The owner of a card, whether they made it or claimed it, can add their Buy
 Me a Coffee page on the card's form (`/creator-card/edit`) and choose with a
 switch whether the card shows it. A round coffee button then stands on the
-back of the card, between "Claimed by the creator" and Share, and opens
+back of the card, between "Claimed" and Share, and opens
 their page in a new tab. A card nobody owns has no such button.
 
 - **The link** (`coffee_link`) must be a page at `buymeacoffee.com/name` or
@@ -210,7 +216,7 @@ A team card can be claimed. **A claim is a request, never a transfer.**
 Signing in proves an email address, not that its owner runs the channel,
 so nothing changes hands until an admin approves.
 
-1. **Claim.** "Claim and complete" on the back of a card leads, through sign-in, to
+1. **Claim.** "Claim this card" on the back of a card leads, through sign-in, to
    a screen that shows the card and takes the claim, with an optional
    note. The claim is stored in `creator_card_claims` with a code made on
    the server (`BC-` and eight characters). The card stays unowned and
