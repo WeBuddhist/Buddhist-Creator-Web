@@ -4,8 +4,8 @@ import { label } from "@/components/convention/section-heading";
 import { requireUser } from "@/lib/auth";
 import { listMyPackages } from "@/lib/collab-packages";
 import { countMyRequests } from "@/lib/collab-requests";
-import { CARD_CLAIM, CARD_FORM, CARD_HOME, CARD_PATH, type CardContent } from "@/lib/creator-card";
-import { getClaimableCard, getMyCard, getMyClaim } from "@/lib/creator-cards";
+import { CARD_CLAIM, CARD_FIND, CARD_FORM, CARD_HOME, CARD_PATH, type CardContent } from "@/lib/creator-card";
+import { claimableCardsNamed, getClaimableCard, getMyCard, getMyClaim } from "@/lib/creator-cards";
 import { cardHome, homeNetwork } from "@/lib/creator-home";
 import { claimHref } from "@/lib/creators";
 import type { CreatorCard } from "@/lib/db/schema";
@@ -13,6 +13,8 @@ import { presignedGetUrl } from "@/lib/s3";
 import { cn } from "@/lib/utils";
 import { CardHomeView, HomeNotice, NoCardView } from "./card-home";
 import { ClaimCard, ClaimPending } from "./claim-card";
+import { FindYourCard } from "./find-your-card";
+import { foundCards } from "./found-cards";
 
 export const metadata: Metadata = {
   title: "Your creator card",
@@ -109,6 +111,13 @@ async function CardLoader({ searchParams }: { searchParams: PageProps<"/creator-
       name={user.name}
       picture={user.picture}
       network={await homeNetwork()}
+      find={
+        <FindYourCard
+          suggested={await foundCards(await claimableCardsNamed(user.name))}
+          notHere={CARD_FIND.notHere.home}
+          className="mt-8"
+        />
+      }
       notice={
         claimId ? (
           <HomeNotice>

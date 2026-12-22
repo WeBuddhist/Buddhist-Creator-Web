@@ -11,10 +11,16 @@ import type {
 } from "@/lib/db/schema";
 import {
   AUDIENCE_BANDS,
+  CARD_SOCIALS,
   COUNTED_SOCIALS,
+  FIND_MAX,
+  FIND_MIN,
   PROFILE_PICTURE_PREFIX,
+  linkFitsPlace,
+  optionalLink,
   socialLinkKey,
   type CardFollowers,
+  type CardSocial,
   type CardSocials,
   type CardValues,
   type CountedSocial,
@@ -86,8 +92,8 @@ export function cardFollowers(card: FollowerColumns): CardFollowers {
   ) as CardFollowers;
 }
 
-/** A counted link in the form links are compared in, or null for none. */
-const linkKeyOf = (socials: CardSocials, place: CountedSocial) => {
+/** A link in the form links are compared in, or null for none. */
+const linkKeyOf = (socials: CardSocials, place: CardSocial) => {
   const link = socials[place]?.trim();
   return link ? socialLinkKey(place, link) : null;
 };
@@ -672,13 +678,18 @@ export function teamPhotoKey(extension: string) {
   return `${PROFILE_PICTURE_PREFIX}${randomUUID()}.${extension}`;
 }
 
+/** Another card that has one of a card's links: who it is for, whether
+    anybody owns it yet, and whether it can be claimed (nobody's, and
+    approved). */
+export type CardWithLink = { id: string; displayName: string; owned: boolean; claimable: boolean };
+
 /** The cards, other than `exceptId`, that already carry one of these
     links, by the place: the same account is one creator, and a second
     card for it would list them twice. */
-export async function cardsSharingLinks(
+export async function cardsWithLinks(
   socials: CardSocials,
   exceptId: string | null,
-): Promise<Partial<Record<CountedSocial, string>>> {
+): Promise<Partial<Record<CountedSocial, CardWithLink>>> {
   const wanted = new Map(
     COUNTED_SOCIALS.flatMap(({ value }) => {
       const key = linkKeyOf(socials, value);
@@ -687,17 +698,137 @@ export async function cardsSharingLinks(
   );
   if (wanted.size === 0) return {};
   const rows = await db()
-    .select({ id: creatorCards.id, displayName: creatorCards.displayName, socials: creatorCards.socials })
+    .select({
+      id: creatorCards.id,
+      displayName: creatorCards.displayName,
+      socials: creatorCards.socials,
+      userId: creatorCards.userId,
+      status: creatorCards.status,
+    })
     .from(creatorCards);
-  const taken: Partial<Record<CountedSocial, string>> = {};
+  const taken: Partial<Record<CountedSocial, CardWithLink>> = {};
   for (const row of rows) {
     if (row.id === exceptId) continue;
     for (const { value } of COUNTED_SOCIALS) {
       const key = linkKeyOf(row.socials, value);
-      if (key && wanted.has(`${value} ${key}`)) taken[value] ??= row.displayName;
+      if (key && wanted.has(`${value} ${key}`)) {
+        taken[value] ??= {
+          id: row.id,
+          displayName: row.displayName,
+          owned: row.userId !== null,
+          claimable: row.userId === null && row.status === "approved",
+        };
+      }
     }
   }
   return taken;
+}
+
+/** cardsWithLinks, by name only: what the team's card editor says. */
+export async function cardsSharingLinks(
+  socials: CardSocials,
+  exceptId: string | null,
+): Promise<Partial<Record<CountedSocial, string>>> {
+  const taken = await cardsWithLinks(socials, exceptId);
+  return Object.fromEntries(Object.entries(taken).map(([place, card]) => [place, card.displayName]));
+}
+
+/* ---------------------------------------------------------------------- */
+/* Finding a card to claim                                                 */
+/* ---------------------------------------------------------------------- */
+
+/* Most creators who make a card of their own never knew our team had made
+   one for them already. So before the form they are shown the cards nobody
+   owns that could be theirs: by the name on their account, and by any name
+   or channel link they search for. A match shows what the card shows anyone
+   in the directory, and leads to the claim (a request, as ever). */
+
+/** A card nobody owns yet, as a search shows it. */
+export type ClaimableMatch = {
+  id: string;
+  displayName: string;
+  country: string | null;
+  photoKey: string | null;
+  /** The places the card links to, in the form's order. */
+  places: CardSocial[];
+};
+
+/* Names compared as a person would: no case, and no accents on Latin
+   letters ("Chödrön" is found as "chodron"). Marks in other scripts are
+   part of the letter, so they stay. */
+const fold = (text: string) =>
+  text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").toLocaleLowerCase().replace(/\s+/g, " ").trim();
+
+/** Every word of `query` in `name`. */
+const nameHas = (name: string, query: string) => {
+  const folded = fold(name);
+  return fold(query).split(" ").every((word) => folded.includes(word));
+};
+
+/** A search that is a link: one word with a dot and something after it. */
+const asLink = (query: string) => {
+  const text = query.trim();
+  if (/\s/.test(text) || !/\.[a-z]{2,}/i.test(text)) return null;
+  const parsed = optionalLink.safeParse(text);
+  return parsed.success ? parsed.data : null;
+};
+
+async function claimableRows() {
+  return db()
+    .select({
+      id: creatorCards.id,
+      displayName: creatorCards.displayName,
+      country: creatorCards.country,
+      photoKey: creatorCards.photoKey,
+      socials: creatorCards.socials,
+    })
+    .from(creatorCards)
+    .where(and(isNull(creatorCards.userId), eq(creatorCards.status, "approved")))
+    .orderBy(desc(creatorCards.totalFollowers), asc(creatorCards.displayName));
+}
+
+const asMatch = (row: Awaited<ReturnType<typeof claimableRows>>[number]): ClaimableMatch => ({
+  id: row.id,
+  displayName: row.displayName,
+  country: row.country,
+  photoKey: row.photoKey,
+  places: CARD_SOCIALS.filter(({ value }) => row.socials[value]).map(({ value }) => value),
+});
+
+/** The cards nobody owns that match a search: the card with that channel
+    link, however it is written, or the cards with every word of a name,
+    the most followed first. */
+export async function findClaimableCards(query: string, limit = 5): Promise<ClaimableMatch[]> {
+  const text = query.slice(0, FIND_MAX).trim();
+  if (fold(text).length < FIND_MIN) return [];
+  const rows = await claimableRows();
+  const link = asLink(text);
+  if (link) {
+    const keys = new Set(
+      CARD_SOCIALS.filter(({ value }) => linkFitsPlace(value, link)).map(({ value }) => `${value} ${socialLinkKey(value, link)}`),
+    );
+    return rows
+      .filter((row) => CARD_SOCIALS.some(({ value }) => keys.has(`${value} ${linkKeyOf(row.socials, value)}`)))
+      .slice(0, limit)
+      .map(asMatch);
+  }
+  return rows
+    .filter((row) => nameHas(row.displayName, text))
+    .slice(0, limit)
+    .map(asMatch);
+}
+
+/** The cards nobody owns with the name on someone's account: the whole
+    name, word for word, so a common first name alone finds nothing. */
+export async function claimableCardsNamed(name: string | null, limit = 3): Promise<ClaimableMatch[]> {
+  const wanted = name ? fold(name) : "";
+  if (wanted.length < FIND_MIN || wanted.includes("@")) return [];
+  const rows = await claimableRows();
+  const words = wanted.split(" ");
+  return rows
+    .filter((row) => (words.length > 1 ? nameHas(row.displayName, wanted) : fold(row.displayName) === wanted))
+    .slice(0, limit)
+    .map(asMatch);
 }
 
 /** Make a card for a creator the team knows: approved, and nobody's. */

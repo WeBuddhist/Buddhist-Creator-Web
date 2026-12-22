@@ -6,6 +6,8 @@ import { readCardPhoto } from "@/lib/card-photo-form";
 import {
   CARD_PATH,
   CLAIM_NOTE_MAX,
+  COUNTED_SOCIALS,
+  optionalLink,
   cardFieldErrors,
   cardFormValues,
   cardPhotoType,
@@ -15,6 +17,8 @@ import {
 } from "@/lib/creator-card";
 import {
   cardPhotoKey,
+  cardsWithLinks,
+  findClaimableCards,
   requestClaim,
   submitMyCard,
   withdrawClaim,
@@ -24,6 +28,7 @@ import {
 import { DECK_TAG } from "@/lib/creator-deck";
 import { CREATORS_PATH } from "@/lib/creators";
 import { forLog } from "@/lib/log-error";
+import { foundCards, type FoundCard } from "./found-cards";
 import { deleteObjectQuietly, uploadBytes } from "@/lib/s3";
 
 /** What came of a save. A good one says what it did and hands back the
@@ -143,4 +148,48 @@ export async function withdrawClaimAction(): Promise<{ ok: true } | { ok: false;
   revalidatePath(CARD_PATH);
   revalidatePath("/admin/creator-cards", "layout");
   return { ok: true };
+}
+
+/** What a search for a card to claim found. */
+export type FindResult = { ok: true; cards: FoundCard[] } | { ok: false; reason: "signed-out" | "failed" };
+
+/* Look for a card nobody owns yet, by a name or a channel link, for the
+   box that asks a creator whether their card is already here. Only for a
+   signed-in visitor, and only what the directory shows anyone. */
+export async function findCardsAction(query: string): Promise<FindResult> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, reason: "signed-out" };
+  if (typeof query !== "string") return { ok: true, cards: [] };
+  try {
+    return { ok: true, cards: await foundCards(await findClaimableCards(query)) };
+  } catch (error) {
+    console.error("[creator-card] could not search the cards", forLog(error));
+    return { ok: false, reason: "failed" };
+  }
+}
+
+/** Another card with a link typed into the form: one that can be claimed,
+    named, or one that cannot. */
+export type LinkMatch = { claimable: true; id: string; displayName: string } | { claimable: false };
+
+/* Whether another card already has a channel link typed into a new card's
+   form: the form says so under the link, and offers the claim where nobody
+   owns that card. It is a help, never a refusal, so anything that goes
+   wrong says nothing (null). */
+export async function checkLinkAction(place: string, link: string): Promise<LinkMatch | null> {
+  const user = await getCurrentUser();
+  const counted = COUNTED_SOCIALS.find(({ value }) => value === place);
+  if (!user || !counted || typeof link !== "string") return null;
+  const parsed = optionalLink.safeParse(link);
+  if (!parsed.success || !parsed.data) return null;
+  try {
+    const card = (await cardsWithLinks({ [counted.value]: parsed.data }, null))[counted.value];
+    if (!card) return null;
+    // A card that cannot be claimed is somebody's, or on its way to being
+    // looked at again: it is not named to a stranger.
+    return card.claimable ? { claimable: true, id: card.id, displayName: card.displayName } : { claimable: false };
+  } catch (error) {
+    console.error("[creator-card] could not check a link", forLog(error));
+    return null;
+  }
 }

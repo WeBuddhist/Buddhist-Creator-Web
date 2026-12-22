@@ -216,9 +216,11 @@ A team card can be claimed. **A claim is a request, never a transfer.**
 Signing in proves an email address, not that its owner runs the channel,
 so nothing changes hands until an admin approves.
 
-1. **Claim.** "Claim this card" on the back of a card leads, through sign-in, to
-   a screen that shows the card and takes the claim, with an optional
-   note. The claim is stored in `creator_card_claims` with a code made on
+1. **Claim.** "Claim this card" leads, through sign-in, to a screen that
+   shows the card and takes the claim, with an optional note. It is on
+   the back of the card, in the [search for a card](#finding-a-card-to-claim),
+   under a matching link in a new card's form, and in the link the team
+   can send. The claim is stored in `creator_card_claims` with a code made on
    the server (`BC-` and eight characters). The card stays unowned and
    listed.
 2. **Prove.** The claimant's `/creator-card` page shows the claim waiting
@@ -240,6 +242,34 @@ so nothing changes hands until an admin approves.
 
 Several people may claim one card. A person has one claim waiting at a
 time, and none while they own a card. Nothing is emailed at any step.
+
+### Finding a card to claim
+
+Most creators who make a card of their own never knew the team had made
+one for them. So the way to a new card asks first.
+
+- **"Is your card already here?"** A signed-in person with no card and no
+  claim waiting sees this box on `/creator-card` and at the top of the new
+  card's form (`app/(site)/creator-card/find-your-card.tsx`). Every "Create
+  your creator card" button leads to one of the two. It shows the cards
+  nobody owns with the whole name on their account ("Is this you?"; a
+  single first name alone finds nothing), and searches the rest by a name
+  (every word, no case, no accents on Latin letters) or a channel link (the
+  same account however it is written, as `socialLinkKey` compares links).
+  Up to five, the most followed first (`findClaimableCards`,
+  `claimableCardsNamed` in `lib/creator-cards.ts`). A card that is found
+  shows only what the directory shows.
+- **In the form.** When a creator leaves a YouTube, Instagram, TikTok,
+  Facebook or Douyin field on a new card, the form checks the link
+  (`checkLinkAction`). If a card nobody owns has it, the form names that
+  card under the link and offers its claim. If someone owns it, the form
+  says another card has the link, without naming it, and gives the
+  contact address. Neither stops the card from being sent.
+- **For the team.** A card's admin page lists any other card with one of
+  its channels ("Same channel as another card"), so a reviewer can point a
+  creator to the team's card instead. A team card nobody owns has a **Copy
+  claim link** under "Whose it is": the site's address and
+  `/creator-card?claim=<id>`, to send to the creator.
 
 ## The card on the dashboard and the claim screen
 

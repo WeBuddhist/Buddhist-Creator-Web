@@ -24,6 +24,7 @@ import {
   CARD_EDIT_PATH,
   CARD_FORM,
   CARD_LANGUAGES,
+  CARD_LINK_MATCH,
   CARD_NAME_MAX,
   CARD_PATH,
   CARD_READING,
@@ -43,8 +44,9 @@ import type { CreatorCardStatus, FollowerCheckStatus } from "@/lib/db/schema";
 import { formatCount, formatDate } from "@/lib/format";
 import { loginUrl } from "@/lib/login-url";
 import { sessionEnded } from "@/lib/session-ended";
+import { claimHref } from "@/lib/creators";
 import { cn } from "@/lib/utils";
-import { submitCardAction, type CardSaveResult } from "./actions";
+import { checkLinkAction, submitCardAction, type CardSaveResult, type LinkMatch } from "./actions";
 import { CoffeeField, LinkField, PhotoField, TaglineField } from "./card-fields";
 
 /** The creator's card as the page hands it over: what it says and where it
@@ -313,6 +315,34 @@ export function CardForm({
       }),
   });
 
+  /* A link another card already has, said under it once the creator
+     leaves the field: claim that card, if it can be claimed. Kept with
+     the link it was for, so a link changed since says nothing. Sending
+     the card is never stopped by it. */
+  const [matches, setMatches] = React.useState<Partial<Record<CountedSocial, { link: string; match: LinkMatch }>>>(
+    {},
+  );
+  const checkLink = async (place: CountedSocial, typed: string) => {
+    const link = typed.trim();
+    if (!link || matches[place]?.link === link) return;
+    let match: LinkMatch | null = null;
+    try {
+      match = await checkLinkAction(place, link);
+    } catch {
+      // A help, not a check: nothing is said if it cannot be asked.
+    }
+    setMatches((previous) => {
+      const next = { ...previous };
+      if (match) next[place] = { link, match };
+      else delete next[place];
+      return next;
+    });
+  };
+  const matchFor = (place: CountedSocial) => {
+    const found = matches[place];
+    return found && found.link === values.socials[place].trim() ? found.match : null;
+  };
+
   const busy = save.isPending || leaving;
   const refused = save.data && !save.data.ok ? save.data.errors : null;
   const errors: CardFieldErrors = refused
@@ -465,7 +495,10 @@ export function CardForm({
                   social={social}
                   value={values.socials[social.value]}
                   onChange={(v) => set("socials", { ...values.socials, [social.value]: v }, `socials.${social.value}`)}
+                  // A new card only: one that exists is its owner's already.
+                  onBlur={counted && !exists ? () => checkLink(counted, values.socials[counted]) : undefined}
                   error={errors[`socials.${social.value}`]?.[0]}
+                  notice={counted && <LinkNotice match={matchFor(counted)} />}
                   audience={counted ? audienceOf(card, counted, values.socials[counted]) : undefined}
                 />
               );
@@ -564,6 +597,47 @@ export function CardForm({
 /* The line at the end of the action bar: what is happening, or what a
    save will do. On a phone the resting lines, which only repeat the
    banner, are read but not shown, so the buttons keep the room. */
+/* What the form says under a link another card has. A card nobody owns is
+   named, with the way to claim it; any other is not named. */
+function LinkNotice({ match }: { match: LinkMatch | null }) {
+  if (!match) return null;
+  return (
+    <p
+      data-link-notice
+      className="rounded-xl border border-brand-cyan/30 bg-brand-cyan/5 px-3.5 py-3 text-sm leading-[1.5] text-foreground"
+    >
+      {match.claimable ? (
+        <>
+          {CARD_LINK_MATCH.claimable}{" "}
+          <span className="font-medium wrap-anywhere">
+            <bdi>{match.displayName}</bdi>
+          </span>
+          . {CARD_LINK_MATCH.why}{" "}
+          <Link
+            href={claimHref(match.id)}
+            prefetch={false}
+            className="font-semibold text-brand-cyan underline decoration-current/35 underline-offset-4 hover:decoration-current"
+          >
+            {CARD_LINK_MATCH.claim}
+            <span className="sr-only">: {match.displayName}</span>
+          </Link>
+        </>
+      ) : (
+        <>
+          {CARD_LINK_MATCH.taken}{" "}
+          <a
+            href={`mailto:${CARD_FORM.contact}`}
+            className="font-medium underline decoration-current/35 underline-offset-4 hover:decoration-current"
+          >
+            {CARD_FORM.contact}
+          </a>
+          .
+        </>
+      )}
+    </p>
+  );
+}
+
 function BarStatus({ pending, exists }: { pending: boolean; exists: boolean }) {
   if (pending) return exists ? "Saving…" : "Submitting…";
   if (!exists) return <span className="max-sm:sr-only">Not submitted yet</span>;

@@ -67,16 +67,12 @@ function ClaimLayout({ card, children }: { card: CardContent; children: React.Re
   );
 }
 
-const STEPS = (name: string, email: string) => [
+const STEPS = (email: string) => [
   <>
-    Send your claim. It goes to our team with the account you are signed in with,{" "}
-    <span className="font-medium wrap-anywhere">{email}</span>.
+    Send your claim from this account, <span className="font-medium wrap-anywhere">{email}</span>.
   </>,
-  <>
-    We give you a short code. Put it in the bio or description of the channel on the card, so we can see the
-    channel is yours.
-  </>,
-  <>Once our team approves, the card is yours: you edit it here, as {name}.</>,
+  <>Put the short code we give you in your channel&rsquo;s bio or description, so we know the channel is yours.</>,
+  <>Our team checks it, and the card is yours to edit.</>,
 ];
 
 /* A card the team made, shown to a signed-in visitor who came to claim it.
@@ -104,9 +100,9 @@ export function ClaimCard({ cardId, card, email }: { cardId: string; card: CardC
     },
     onSuccess: (result) => {
       if (result.ok) {
-        toast.success("Claim sent to our team", {
+        toast.success("Claim sent", {
           id: TOAST_ID,
-          description: "One more step: show the code on your channel so we can approve it.",
+          description: "One step left: put the code on your channel.",
         });
         // The same page without the claim link: the claim, waiting.
         router.replace(CARD_PATH);
@@ -136,11 +132,11 @@ export function ClaimCard({ cardId, card, email }: { cardId: string; card: CardC
           </h2>
           <p className="mt-4 max-w-[56ch] text-pretty text-base leading-[1.6] text-muted-foreground">
             Our team made this card for <span className="font-medium text-foreground">{card.displayName}</span> from
-            what is public on their channel. If that is you, ask for it here. We check every claim before a card
-            changes hands, so nobody can take a card that is not theirs.
+            their public channel. If it&rsquo;s you, claim it. You keep its followers, rank and badges. A new card
+            starts from nothing and waits for review.
           </p>
           <ol className="mt-6 flex max-w-[56ch] flex-col gap-3 text-[0.9375rem] leading-[1.5] text-foreground">
-            {STEPS(card.displayName, email).map((step, index) => (
+            {STEPS(email).map((step, index) => (
               <li key={index} className="flex items-start gap-3">
                 <span
                   aria-hidden
@@ -155,7 +151,8 @@ export function ClaimCard({ cardId, card, email }: { cardId: string; card: CardC
 
           <div className="mt-7 flex max-w-[56ch] flex-col gap-2">
             <Label htmlFor="claim-note">
-              Anything that helps us confirm it is you <span className="font-normal text-muted-foreground">(optional)</span>
+              Anything that helps us know it&rsquo;s you{" "}
+              <span className="font-normal text-muted-foreground">(optional)</span>
             </Label>
             <Textarea
               id="claim-note"
@@ -172,7 +169,7 @@ export function ClaimCard({ cardId, card, email }: { cardId: string; card: CardC
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <Button type="submit" size="pill" disabled={busy} className={cn(primaryButton, "w-full sm:w-auto")}>
-              {busy ? "Sending…" : "Send claim for review"}
+              {busy ? "Sending…" : "Claim this card"}
             </Button>
             <Button
               size="pill"
@@ -181,7 +178,7 @@ export function ClaimCard({ cardId, card, email }: { cardId: string; card: CardC
               render={<Link href={CARD_EDIT_PATH} />}
               className="w-full sm:w-auto"
             >
-              Not me: make a new card
+              Not you? Make your own card
             </Button>
           </div>
           {/* Always mounted, so a refusal is announced. */}
@@ -257,9 +254,9 @@ export function ClaimPending({
       >
         <ClockIcon className="mt-0.5 size-4 shrink-0 text-brand-cyan" weight="bold" aria-hidden />
         <div className="min-w-0">
-          Your claim for <span className="font-medium">{card.displayName}</span> was sent on {formatDate(sentAt)}, from{" "}
-          <span className="font-medium wrap-anywhere">{email}</span>. Our team is checking it. Once it is approved, the
-          card appears on this page as yours.
+          You claimed <span className="font-medium">{card.displayName}</span> on {formatDate(sentAt)}, from{" "}
+          <span className="font-medium wrap-anywhere">{email}</span>. Our team is checking it. Once it&rsquo;s approved,
+          the card shows here as yours.
         </div>
       </div>
 
@@ -273,8 +270,8 @@ export function ClaimPending({
             Show us the channel is yours
           </h2>
           <p className="mt-4 max-w-[56ch] text-pretty text-base leading-[1.6] text-muted-foreground">
-            Add this code to the bio or description of {links.length > 1 ? "one of the channels" : "the channel"} on the
-            card. Our team looks for it there, and you can take it off again once your claim is approved.
+            Put this code in the bio or description of {links.length > 1 ? "one of the channels" : "the channel"} on the
+            card. We look for it there. You can take it off once your claim is approved.
           </p>
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -307,15 +304,15 @@ export function ClaimPending({
           )}
 
           <p className="mt-6 max-w-[56ch] border-t border-border pt-5 text-sm leading-[1.6] text-muted-foreground">
-            Cannot change the profile? Write to {contact} from the contact address shown on the channel, with this code,
-            and we will check it that way.
+            Can&rsquo;t change the profile? Email {contact} from the address shown on the channel, with this code, and
+            we&rsquo;ll check it that way.
           </p>
 
           <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
             <Button type="button" size="pill" variant="outline" disabled={busy} onClick={() => withdraw.mutate()}>
               {busy ? "Withdrawing…" : "Withdraw claim"}
             </Button>
-            <p className="text-sm text-muted-foreground">Not your card after all, or want to make your own instead.</p>
+            <p className="text-sm text-muted-foreground">Not your card after all? Withdraw, then make your own.</p>
           </div>
           <p role="status" aria-live="polite" className="mt-3 text-sm text-brand-maroon empty:hidden">
             {failed ? "We could not withdraw the claim. Please try again in a moment." : null}

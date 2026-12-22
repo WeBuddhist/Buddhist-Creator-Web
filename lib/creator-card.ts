@@ -393,11 +393,47 @@ export const CARD_READING = {
 
 /* The claim screens, which the creator's page shows in place of a card to
    somebody who has none and came for one the team made. */
+/* The box that asks a creator with no card whether our team has made one
+   for them already (app/(site)/creator-card/find-your-card.tsx). */
+export const CARD_FIND = {
+  title: "Is your card already here?",
+  intro:
+    "Our team has made cards for many creators. If one is yours, claim it instead of making a new one. You keep its followers and its place among the creators.",
+  suggested: "Is this you?",
+  searchLabel: "Search by your name, or paste a link to your channel",
+  searchPlaceholder: "Your name, or youtube.com/@yourchannel",
+  search: "Search",
+  searching: "Searching…",
+  tooShort: "Type at least 2 letters.",
+  found: (count: number) => (count === 1 ? "1 card found." : `${count} cards found.`),
+  none: (query: string) => `No card found for “${query}”. Try another spelling, or paste a link to your channel.`,
+  failed: "We could not search just now. Please try again in a moment.",
+  signedOut: { text: "You have been signed out.", action: "Sign in again to search" },
+  claim: "Claim this card",
+  /* Under the box: the way on, which is under it on the page. */
+  notHere: {
+    home: "Not here? Create your own card below.",
+    form: "Not here? Fill in the form below to make your own card.",
+  },
+} as const;
+
+/* Under a channel link in a new card's form, when another card has it. */
+export const CARD_LINK_MATCH = {
+  claimable: "Our team already made a card for this channel:",
+  why: "Claim it to keep its followers and its place.",
+  claim: "Claim this card",
+  taken: "Another card already has this link. If the channel is yours, write to",
+} as const;
+
+/** The shortest search for a card that is looked up, and the longest kept. */
+export const FIND_MIN = 2;
+export const FIND_MAX = 200;
+
 export const CARD_CLAIM = {
   eyebrow: "Creator card",
   title: "Claim your creator card",
   intro:
-    "Our team makes cards for creators it knows, from what is public on their channels. If one of them is you, ask for it here; we check every claim before a card changes hands.",
+    "Our team makes cards for creators from their public channels. Claim yours and it becomes yours to edit, with its followers and its place among the creators.",
 } as const;
 
 /* The creator's own page (app/(site)/creator-card): the card, where it
