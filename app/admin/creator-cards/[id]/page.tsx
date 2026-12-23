@@ -22,13 +22,16 @@ import {
   isProfilePicture,
   creatorTypeLabel,
 } from "@/lib/creator-card";
-import { cardFollowers, cardLinkChecks, getCard, listCardClaims } from "@/lib/creator-cards";
+import { cardFollowers, cardLinkChecks, cardsWithLinks, getCard, listCardClaims } from "@/lib/creator-cards";
+import { claimHref } from "@/lib/creators";
 import type { FollowerCheckStatus } from "@/lib/db/schema";
 import { formatCount, formatDateTime } from "@/lib/format";
+import { SITE_URL } from "@/lib/navigation";
 import { presignedGetUrl } from "@/lib/s3";
 import { reviewCardAction } from "./actions";
 import { ClaimReview } from "./claim-review";
 import { ClaimUndo } from "./claim-undo";
+import { CopyClaimLink } from "./copy-claim-link";
 
 export const metadata: Metadata = { title: "Creator card" };
 
@@ -188,6 +191,13 @@ async function Loaded({ params }: { params: PageProps<"/admin/creator-cards/[id]
       ]
     : [];
 
+  // Another card with one of this one's channels: most often a creator who
+  // made a card of their own when our team had made one for them. The team
+  // can point them to the claim instead.
+  const shared = Object.entries(await cardsWithLinks(card.socials, card.id)).flatMap(([place, other]) =>
+    other ? [{ place: COUNTED_SOCIALS.find(({ value }) => value === place)!.label, ...other }] : [],
+  );
+
   const claims = await listCardClaims(card.id);
   const waiting = claims.filter((claim) => claim.status === "pending").length;
 
@@ -226,6 +236,31 @@ async function Loaded({ params }: { params: PageProps<"/admin/creator-cards/[id]
       />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
         <div className="flex min-w-0 flex-col gap-6">
+          {shared.length > 0 && (
+            <Section id="card-shared-title" title="Same channel as another card">
+              <ul className="flex flex-col gap-2 text-sm leading-[1.5]">
+                {shared.map((other) => (
+                  <li key={other.place}>
+                    {other.place}: the same channel as{" "}
+                    <Link href={`/admin/creator-cards/${other.id}`} className={link}>
+                      <span className="min-w-0 wrap-anywhere">
+                        {other.owned ? "the card for" : "our team's card for"} {other.displayName}
+                      </span>
+                    </Link>{" "}
+                    <span className="text-muted-foreground">
+                      {other.owned ? "(somebody's card)" : other.claimable ? "(not claimed)" : "(not claimed, not approved)"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {card.userId && shared.some((other) => other.claimable) && (
+                <p className="mt-3 text-sm leading-[1.5] text-muted-foreground">
+                  If it is the same creator, ask them to claim our team&rsquo;s card instead: it keeps its followers
+                  and its place. Its page has the link to send them.
+                </p>
+              )}
+            </Section>
+          )}
           {/* Who says this card is theirs. A claim changes nothing until
               it is approved here; it comes first because, when there is
               one waiting, it is what the reviewer came to decide. */}
@@ -315,9 +350,12 @@ async function Loaded({ params }: { params: PageProps<"/admin/creator-cards/[id]
             {card.user ? (
               <Facts items={account} />
             ) : (
-              <p className="text-sm text-muted-foreground">
-                Our team made this card. Nobody has claimed it yet, so it is not linked to an account.
-              </p>
+              <div className="flex flex-col gap-4">
+                <p className="text-sm text-muted-foreground">
+                  Our team made this card. Nobody has claimed it yet, so it is not linked to an account.
+                </p>
+                {card.status === "approved" && <CopyClaimLink url={`${SITE_URL}${claimHref(card.id)}`} />}
+              </div>
             )}
           </Section>
         </div>

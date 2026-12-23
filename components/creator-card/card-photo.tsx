@@ -13,11 +13,13 @@ const SIZES = {
   face: { box: "size-[6.5em]", pixels: 208, letters: "text-[2.25em]", figure: "size-[2.5em]" },
   card: { box: "size-26", pixels: 104, letters: "text-[2.25rem]", figure: "size-10" },
   field: { box: "size-20", pixels: 80, letters: "text-[1.75rem]", figure: "size-8" },
+  row: { box: "size-12", pixels: 48, letters: "text-lg", figure: "size-5" },
 } as const;
 
 /* The round photo of a creator: on the creator card's face (`face`), on
-   the card the dashboard and the claim show (`card`),
-   and smaller beside the form's photo field (`field`). A plain img rather than
+   the card the dashboard and the claim show (`card`), smaller beside the
+   form's photo field (`field`), and smallest in a list of cards to claim
+   (`row`). A plain img rather than
    next/image, for the reason the header's avatar gives: the picture comes
    from a sign-in provider's host or a presigned S3 URL, and none is worth
    a remote pattern at this size. No referrer, since Google's CDN refuses

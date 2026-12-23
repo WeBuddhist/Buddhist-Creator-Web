@@ -5,12 +5,14 @@ import { redirect } from "next/navigation";
 import { ArrowLeftIcon } from "@phosphor-icons/react/dist/ssr";
 import { framedCard, framedCardInner, label } from "@/components/convention/section-heading";
 import { requireUser } from "@/lib/auth";
-import { CARD_EDIT_PATH, CARD_FORM, CARD_PATH } from "@/lib/creator-card";
-import { cardFollowers, cardLinkChecks, getMyCard, getMyClaim } from "@/lib/creator-cards";
+import { CARD_EDIT_PATH, CARD_FIND, CARD_FORM, CARD_PATH } from "@/lib/creator-card";
+import { cardFollowers, cardLinkChecks, claimableCardsNamed, getMyCard, getMyClaim } from "@/lib/creator-cards";
 import type { CreatorCard } from "@/lib/db/schema";
 import { presignedGetUrl } from "@/lib/s3";
 import { cn } from "@/lib/utils";
 import { CardForm, type FormCard } from "../card-form";
+import { FindYourCard } from "../find-your-card";
+import { foundCards } from "../found-cards";
 
 export const metadata: Metadata = {
   title: "Edit your creator card",
@@ -69,6 +71,14 @@ async function FormLoader() {
               {row ? CARD_FORM.editIntro : CARD_FORM.intro}
             </p>
           </div>
+          {/* Before a new card: our team may have made it already. */}
+          {!row && (
+            <FindYourCard
+              suggested={await foundCards(await claimableCardsNamed(user.name))}
+              notHere={CARD_FIND.notHere.form}
+              className="mt-8"
+            />
+          )}
         </div>
       </section>
 

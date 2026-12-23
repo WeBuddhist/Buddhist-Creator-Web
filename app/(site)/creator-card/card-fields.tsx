@@ -217,20 +217,27 @@ export function LinkField({
   social,
   value,
   onChange,
+  onBlur,
   error,
+  notice,
   audience,
   readOnly,
 }: {
   social: (typeof CARD_SOCIALS)[number];
   value: string;
   onChange: (value: string) => void;
+  /** When the creator leaves the field: a new card's form checks the link. */
+  onBlur?: () => void;
   error?: string;
+  /** A word about the link that is no error: another card has it. */
+  notice?: React.ReactNode;
   /** For a counted place that has a link: the figure read there, if any
       has been, and the line under it. */
   audience?: { count: string | null; note: string };
   readOnly?: boolean;
 }) {
   const id = `socials-${social.value}`;
+  const described = [error && `${id}-error`, onBlur && `${id}-notice`].filter(Boolean).join(" ");
   const SocialIcon = SOCIAL_ICON[social.value];
   const link = (
     <div className="flex min-w-0 flex-col gap-2">
@@ -243,13 +250,14 @@ export function LinkField({
         name={`socials.${social.value}`}
         value={value}
         onChange={(event) => onChange(event.target.value)}
+        onBlur={onBlur}
         inputMode="url"
         autoCapitalize="none"
         autoCorrect="off"
         spellCheck={false}
         autoComplete="off"
         aria-invalid={!!error}
-        aria-describedby={error ? `${id}-error` : undefined}
+        aria-describedby={described || undefined}
         placeholder={social.placeholder}
         readOnly={readOnly}
         className={cn(field, readOnly && readOnlyField)}
@@ -258,6 +266,12 @@ export function LinkField({
         <p id={`${id}-error`} className={errorText}>
           {error}
         </p>
+      )}
+      {/* Always mounted where there can be one, so it is read out when it appears. */}
+      {onBlur && (
+        <div id={`${id}-notice`} aria-live="polite" className="empty:hidden">
+          {notice}
+        </div>
       )}
     </div>
   );

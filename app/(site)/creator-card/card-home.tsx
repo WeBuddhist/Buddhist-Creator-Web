@@ -813,11 +813,14 @@ export function NoCardView({
   picture,
   network,
   notice,
+  find,
 }: {
   name: string | null;
   picture: string | null;
   network: HomeNetwork | null;
   notice?: ReactNode;
+  /** The box that asks whether our team has made their card already. */
+  find?: ReactNode;
 }) {
   return (
     <Opening
@@ -832,6 +835,7 @@ export function NoCardView({
     >
       {notice}
       <p className={lede}>{CARD_HOME.none.lede}</p>
+      {find}
       <Actions>
         <Button size="pill" nativeButton={false} render={<Link href={CARD_EDIT_PATH} />}>
           {CARD_HOME.create}

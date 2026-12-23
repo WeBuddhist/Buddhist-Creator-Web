@@ -1,6 +1,15 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore, type PointerEvent, type ReactNode, type Ref, type TransitionEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+  type Ref,
+} from "react";
 import Link from "next/link";
 import { ArrowClockwiseIcon, CheckCircleIcon, CoffeeIcon, ExportIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { label } from "@/components/convention/section-heading";
@@ -43,10 +52,10 @@ import logoMark from "@/assets/logo-mark-white.png";
      in 0.6 seconds; one on the back, or the back's own button, turns it
      back. A pointer resting on it does not turn it. In the directory's
      grid (components/creators/card-deck.tsx) one card is turned at a
-     time. Each side is a real face,
-     never the other mirrored: the side turned away is made invisible
-     half way through the turn and inert. With reduced motion the turn is
-     a fade.
+     time. Each side is a real face, never the other mirrored: each hides
+     its own back, and they stand a hair apart, so whichever faces you is
+     in front. The side turned away is inert at once and invisible once
+     the turn is over. With reduced motion the turn is a fade.
 
    With a mouse the card leans toward the pointer, and the seal's foil
    catches the light; reduced motion keeps it still. */
@@ -207,7 +216,9 @@ export function TierCardFace({ card, className }: { card: DeckCard; className?: 
   );
 }
 
-/** What a reader hears for the front: who, the tier and place, the figure, the badge. */
+/** What a reader hears for the front: who, the tier and place, the figure,
+    the badge, and whether the card can still be claimed (the claim is on
+    the back, where a reader would not know to look). */
 export function faceLabel(card: DeckCard) {
   return [
     card.displayName,
@@ -215,6 +226,7 @@ export function faceLabel(card: DeckCard) {
     card.rank !== null && `ranked ${formatCount(card.rank)}`,
     `${formatCount(card.followers)} followers`,
     card.badges[0] && badgeLabel(card.badges[0]),
+    !card.claimed && CREATOR_CARD.unclaimed,
   ]
     .filter(Boolean)
     .join(", ");
@@ -258,14 +270,32 @@ export function CardStand({ tier, className, children }: { tier: Tier; className
   );
 }
 
-/* A side of the turning card. The side turned away goes invisible at the
-   middle of the turn (300ms in), so the browser never has to hide it by
-   its back, and inert, so nothing on it is reached. */
+/* A side of the turning card. Both sides are drawn while it turns, each
+   hiding its own back (Safari's spelling too), and each stands 1px out
+   from the middle toward its own face. So the side facing you is always
+   2px in front of the other, and the browser never has to choose between
+   two sides at the same depth: Firefox, choosing, flickered between
+   them. The turn has no perspective of its own, so the 1px is never seen.
+
+   Hiding the side turned away half way through, at a set time, is what
+   used to keep the sides apart. The turn runs apart from the page's
+   timers, in Firefox and Safari, so the swap came a frame early or late:
+   the card blinked out, or showed its front mirrored. Now the side turned
+   away goes invisible only once the turn is over, and is inert from its
+   start, so nothing on it is reached. With reduced motion the sides fade
+   instead, and nothing is in 3D. */
 const side = cn(
-  "absolute inset-0 [backface-visibility:hidden] transition-[opacity,visibility]",
-  "motion-safe:delay-300 motion-safe:duration-0 motion-reduce:duration-200",
+  "absolute inset-0 [-webkit-backface-visibility:hidden] [backface-visibility:hidden] transition-[opacity,visibility]",
+  "motion-safe:duration-0 motion-reduce:[transition-duration:200ms,0s]",
 );
-const away = "invisible motion-reduce:opacity-0";
+const away = "invisible motion-safe:delay-600 motion-reduce:opacity-0 motion-reduce:[transition-delay:0s,200ms]";
+const frontFace = "motion-safe:[transform:rotateY(0deg)_translateZ(1px)]";
+const backFace = "motion-safe:[transform:rotateY(180deg)_translateZ(1px)]";
+
+/** How a turn was asked for: with the keyboard (Enter or Space, a click
+    that counts no presses), or with a mouse or finger. */
+type TurnedBy = "keys" | "pointer";
+const turnedBy = (event: MouseEvent<HTMLElement>): TurnedBy => (event.detail === 0 ? "keys" : "pointer");
 
 /** The card that turns over. `own` is for the creator's own card, which
     offers its owner the form instead of a claim.
@@ -292,30 +322,38 @@ export function TierCard({
   const [ownTurned, setOwnTurned] = useState(false);
   const turned = shownTurned ?? ownTurned;
   const front = useRef<HTMLButtonElement>(null);
+  const backPanel = useRef<HTMLDivElement>(null);
   const back = useRef<HTMLButtonElement>(null);
-  /* The side turned away is inert, so focus goes to the other side, once
-     it has appeared: a side is hidden until half way through the turn,
-     and a hidden element cannot take focus. Only a turn this card was
-     asked for moves focus (the side it was turned to): a card the grid
-     turns back, because another was turned, leaves focus where it is. */
-  const turning = useRef<boolean | null>(null);
-  const turn = (next: boolean) => {
-    turning.current = next;
+  /* The side turned away is inert, so focus moves to the side turned to,
+     as the turn starts (that side is visible from its start). Only a turn
+     this card was asked for moves it: a card the grid turns back, because
+     another was turned, leaves focus where it is.
+
+     Turned with the keyboard, focus goes to the side's own button: the
+     front, or the back's arrow, which shows only then. Turned with a
+     mouse or finger, it goes to the back itself, which shows no ring, and
+     turning back moves none. Safari never focuses a button that is
+     clicked, and took focus that the page then moved for keyboard use: it
+     showed the arrow after a click. */
+  const asked = useRef<TurnedBy | null>(null);
+  const turn = (next: boolean, by: TurnedBy) => {
+    asked.current = by;
     if (onTurn) onTurn(next);
     else setOwnTurned(next);
   };
-  const arrived = (to: "front" | "back") => (event: TransitionEvent<HTMLElement>) => {
-    if (event.target !== event.currentTarget || event.propertyName !== "visibility") return;
-    if (turning.current !== (to === "back") || turned !== (to === "back")) return;
-    turning.current = null;
-    (to === "back" ? back : front).current?.focus();
-  };
+  useEffect(() => {
+    const by = asked.current;
+    asked.current = null;
+    if (!by) return;
+    const to = turned ? (by === "keys" ? back : backPanel) : by === "keys" ? front : null;
+    to?.current?.focus({ preventScroll: true });
+  }, [turned]);
 
   return (
     <CardStand tier={card.tier} className={className}>
       <div
         className={cn(
-          "relative aspect-[5/7] [transform-style:preserve-3d] motion-safe:transition-transform motion-safe:duration-600 motion-safe:ease-in-out",
+          "relative aspect-[5/7] motion-safe:[transform-style:preserve-3d] motion-safe:transition-transform motion-safe:duration-600 motion-safe:ease-in-out",
           turned && "motion-safe:[transform:rotateY(180deg)]",
         )}
       >
@@ -323,16 +361,18 @@ export function TierCard({
           ref={front}
           type="button"
           inert={turned}
-          onClick={() => turn(true)}
-          onTransitionEnd={arrived("front")}
+          onClick={(event) => turn(true, turnedBy(event))}
           aria-label={`${faceLabel(card)}. ${CREATOR_CARD.flip}`}
-          className={cn(side, "block cursor-pointer rounded-[6.25cqw]", ring, turned && away)}
+          className={cn(side, frontFace, "block cursor-pointer rounded-[6.25cqw]", ring, turned && away)}
         >
           <TierCardFace card={card} />
         </button>
         <div
+          ref={backPanel}
+          role="group"
+          aria-label={CREATOR_CARD.back(card.displayName)}
+          tabIndex={-1}
           inert={!turned}
-          onTransitionEnd={arrived("back")}
           /* A press on the back turns it back, as a press on the front
              turned it over; not one on a link or button of its own, nor in
              the share drawer (drawn elsewhere, but its clicks reach here
@@ -342,11 +382,11 @@ export function TierCard({
             const target = event.target as HTMLElement;
             if (!event.currentTarget.contains(target) || target.closest("a, button")) return;
             if (!window.getSelection()?.isCollapsed) return;
-            turn(false);
+            turn(false, "pointer");
           }}
-          className={cn(side, "cursor-pointer motion-safe:[transform:rotateY(180deg)]", !turned && away)}
+          className={cn(side, backFace, "cursor-pointer outline-none", !turned && away)}
         >
-          <TierCardBack card={card} own={own} turnBack={back} onTurnBack={() => turn(false)} />
+          <TierCardBack card={card} own={own} turnBack={back} onTurnBack={(event) => turn(false, turnedBy(event))} />
         </div>
       </div>
     </CardStand>
@@ -382,7 +422,7 @@ function TierCardBack({
   card: DeckCard;
   own: boolean;
   turnBack: Ref<HTMLButtonElement>;
-  onTurnBack: () => void;
+  onTurnBack: (event: MouseEvent<HTMLButtonElement>) => void;
 }) {
   return (
     <div className={cn(cardSide, backSizes, "items-center overflow-y-auto overscroll-contain px-[1.75em] pt-[2em] pb-[1.5em] text-white")}>
@@ -489,8 +529,7 @@ function TierCardBack({
 /** What the person looking can do with the card: its owner edits it (and
     is asked to finish one that has no photo or line yet); anyone may claim
     a card nobody owns; a creator who offers packages can be asked for one;
-    any other claimed card says so, in one word where it is narrow and the
-    creator's coffee button stands beside it. */
+    any other claimed card says so. */
 function CardAction({ card, own }: { card: DeckCard; own: boolean }) {
   const shape = "flex min-h-(--control) min-w-0 flex-1 items-center justify-center gap-[0.4em] text-[length:var(--control-type)] leading-[1.2]";
   const button = cn(
@@ -515,10 +554,8 @@ function CardAction({ card, own }: { card: DeckCard; own: boolean }) {
       // Behind a sign-in: nothing to fetch ahead for a visitor.
       <Link href={claimHref(card.id)} prefetch={false} rel="nofollow" className={button}>
         <span>
-          {/* Under 12rem the button has room for what it does, not for the
-              question too; a screen reader still hears both. */}
-          <span className="font-medium @max-[12rem]:sr-only">{CREATOR_CARD.claim.ask}</span> {CREATOR_CARD.claim.action}
-          <span className="sr-only"> the card for {card.displayName}</span>
+          {CREATOR_CARD.claim}
+          <span className="sr-only">: {card.displayName}</span>
         </span>
       </Link>
     );
@@ -538,10 +575,7 @@ function CardAction({ card, own }: { card: DeckCard; own: boolean }) {
         weight="fill"
         className={cn("size-[1.43em] shrink-0 text-gold-soft", card.coffee && "@max-[9rem]:hidden")}
       />
-      <span className="text-start">
-        {CREATOR_CARD.claimed.short}{" "}
-        <span className={cn(card.coffee && "@max-[12rem]:sr-only")}>{CREATOR_CARD.claimed.rest}</span>
-      </span>
+      {CREATOR_CARD.claimed}
     </p>
   );
 }
